@@ -405,38 +405,7 @@ def mover():
         return jsonify({'error': 'El juego ha terminado'}), 400
     
     data = request.json
-    comando = data.get('movimiento', '').strip()
-    comando_original = comando
-    
-    # Comando rápido: S.r. +up/+down/+left/+right
-    if comando.lower().startswith('s.r.'):
-        partes_rapido = comando.lower().split()
-        if len(partes_rapido) >= 2:
-            dir_rapida = partes_rapido[1].replace('+', '').strip()
-            if dir_rapida in ['up', 'down', 'left', 'right']:
-                direccion = dir_rapida
-            else:
-                return jsonify({
-                    'error': 'Dirección inválida',
-                    'log': f'ERROR: Usa S.r. +up/+down/+left/+right'
-                }), 400
-        else:
-            return jsonify({
-                'error': 'Formato inválido',
-                'log': f'ERROR: Usa S.r. +up/+down/+left/+right'
-            }), 400
-    else:
-        # Formato tradicional: "set move R > down/up/left/right"
-        comando_lower = comando.lower()
-        partes = comando_lower.split()
-        
-        if len(partes) < 5 or partes[0] != 'set' or partes[1] != 'move' or partes[2] != 'r' or partes[3] != '>':
-            return jsonify({
-                'error': 'Formato inválido',
-                'log': f'ERROR: Usa "set move R > down/up/left/right" o "S.r. +up"'
-            }), 400
-        
-        direccion = partes[4].replace('+', '').strip()
+    direccion = data.get('movimiento', '').strip().lower()
     
     if direccion not in ['down', 'up', 'left', 'right']:
         return jsonify({
@@ -490,9 +459,7 @@ def mover():
     origen_not = a_notacion(origen_coords)
     destino_not = a_notacion(destino_coords)
     
-    # Log detallado con código ejecutado
-    codigo_ejecutado = f"ejecutar_movimiento(tablero, [{origen_coords[0]}, {origen_coords[1]}], [{destino_coords[0]}, {destino_coords[1]}])"
-    log_jugador = f'>> {comando_original.upper()}\n   EXEC: {codigo_ejecutado}\n   ACCIÓN: Mover {direccion.upper()} | {origen_not}→{destino_not}'
+    log_jugador = f'>> Mover {direccion.upper()} | {origen_not}→{destino_not}'
     
     if target == 'N':
         estado_juego['R']['doble_mov'] = True

@@ -518,17 +518,15 @@
                 <div class="controles">
                     <h4>► COMANDOS</h4>
                     <div class="comando-input-container">
-                        <input type="text" id="comando-input" placeholder="Ej: S.r. +down">
+                        <input type="text" id="comando-input" placeholder="Ej: down">
                         <button onclick="ejecutarComando()">▶</button>
                     </div>
                     <div class="comandos-ayuda">
-                        <div style="color: #ffff33;">RÁPIDO:</div>
-                        <div>► S.r. +down</div>
-                        <div>► S.r. +up</div>
-                        <div>► S.r. +left</div>
-                        <div>► S.r. +right</div>
-                        <div style="color: #ffff33; margin-top: 5px;">COMPLETO:</div>
-                        <div>► set move R > down</div>
+                        <div style="color: #ffff33;">DIRECCIONES:</div>
+                        <div>► down</div>
+                        <div>► up</div>
+                        <div>► left</div>
+                        <div>► right</div>
                     </div>
                 </div>
             </div>
@@ -718,10 +716,14 @@
         });
 
         function ejecutarComando() {
-            const comando = document.getElementById('comando-input').value;
-            if (comando.trim()) {
-                ejecutarMovimiento(comando);
-                document.getElementById('comando-input').value = '';
+            const comando = document.getElementById('comando-input').value.trim().toLowerCase();
+            if (comando) {
+                if (['up', 'down', 'left', 'right'].includes(comando)) {
+                    ejecutarMovimiento(comando);
+                    document.getElementById('comando-input').value = '';
+                } else {
+                    addLog(`Dirección inválida: "${comando}". Usa: up, down, left, right`, 'error');
+                }
             }
         }
 
@@ -861,7 +863,7 @@
             }
         }
 
-        async function ejecutarMovimiento(comando) {
+        async function ejecutarMovimiento(direccion) {
             if (!gameActive || bugActive) {
                 if (bugActive) {
                     addLog('Repara el código del sistema antes de continuar.', 'error');
@@ -871,29 +873,12 @@
                 return;
             }
 
-            const comandoLimpio = comando.toLowerCase().trim();
-            let movimiento = '';
-
-            if (comandoLimpio.startsWith('s.r.')) {
-                movimiento = comandoLimpio.replace('s.r.', '').trim();
-            } else if (comandoLimpio.startsWith('set move r >')) {
-                movimiento = comandoLimpio.replace('set move r >', '').trim();
-            } else {
-                addLog(`Comando desconocido: "${comando}". Usa los comandos de ayuda.`, 'error');
-                return;
-            }
-
-            if (!['up', 'down', 'left', 'right'].includes(movimiento)) {
-                addLog(`Dirección inválida: "${movimiento}". Usa up, down, left, o right.`, 'error');
-                return;
-            }
-
             try {
-                addLog(`> ${comando}`);
+                addLog(`> ${direccion.toUpperCase()}`);
                 const response = await fetch('/mover', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({movimiento: movimiento})
+                    body: JSON.stringify({movimiento: direccion})
                 });
 
                 const data = await response.json();
