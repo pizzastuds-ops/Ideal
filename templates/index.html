@@ -60,30 +60,30 @@
 
         .main-content {
             display: grid;
-            grid-template-columns: 1fr 400px 1fr;
+            grid-template-columns: 250px 1fr 250px;
             gap: 20px;
             align-items: start;
         }
 
         .log {
             border: 2px solid #00ff00;
-            padding: 15px;
+            padding: 10px;
             background-color: #2a2a2a;
-            height: 500px;
+            height: 300px;
             overflow-y: auto;
         }
 
         .log h3 {
-            margin-bottom: 10px;
-            font-size: 1em;
+            margin-bottom: 8px;
+            font-size: 0.9em;
         }
 
         .log-entry {
-            margin: 5px 0;
-            padding: 5px;
-            border-left: 3px solid #00ff00;
-            padding-left: 10px;
-            font-size: 0.85em;
+            margin: 3px 0;
+            padding: 3px;
+            border-left: 2px solid #00ff00;
+            padding-left: 8px;
+            font-size: 0.75em;
         }
 
         .log-entry.error {
@@ -99,6 +99,35 @@
         .log-entry.capture {
             color: #ffff00;
             border-left-color: #ffff00;
+        }
+
+        .ranking {
+            border: 2px solid #ffff00;
+            padding: 10px;
+            background-color: #2a2a2a;
+            height: 300px;
+            overflow-y: auto;
+        }
+
+        .ranking h3 {
+            margin-bottom: 8px;
+            font-size: 0.9em;
+            color: #ffff00;
+        }
+
+        .ranking-entry {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px;
+            margin: 3px 0;
+            background-color: #1a1a1a;
+            border-left: 2px solid #ffff00;
+            font-size: 0.8em;
+        }
+
+        .ranking-entry.current {
+            background-color: #3a3a3a;
+            border-left-color: #00ff00;
         }
 
         .tablero-container {
@@ -124,16 +153,11 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            cursor: pointer;
             transition: all 0.2s;
         }
 
         .cell:hover {
             background-color: #3a3a3a;
-        }
-
-        .cell.selected {
-            background-color: #4a4a4a;
         }
 
         .stats {
@@ -155,30 +179,52 @@
             font-weight: bold;
         }
 
-        .movimientos-disponibles {
-            border: 2px solid #ffff00;
-            padding: 15px;
-            background-color: #2a2a2a;
+        .controles {
+            margin-top: 15px;
+            border: 2px solid #00ff00;
+            padding: 10px;
+            background-color: #1a1a1a;
         }
 
-        .movimientos-list {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
+        .controles h4 {
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+
+        .comando-input-container {
+            display: flex;
             gap: 5px;
             margin-top: 10px;
         }
 
-        .mov-item {
+        .comando-input-container input {
+            flex: 1;
             padding: 8px;
-            background-color: #1a1a1a;
-            border: 1px solid #ffff00;
-            text-align: center;
-            cursor: pointer;
+            background-color: #0a0a0a;
+            color: #00ff00;
+            border: 2px solid #00ff00;
+            font-family: 'Courier New', monospace;
             font-size: 0.9em;
         }
 
-        .mov-item:hover {
-            background-color: #3a3a3a;
+        .comando-input-container button {
+            padding: 8px 15px;
+            background-color: #00ff00;
+            color: #1a1a1a;
+            border: none;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .comandos-ayuda {
+            margin-top: 8px;
+            font-size: 0.75em;
+            color: #ffff00;
+        }
+
+        .comandos-ayuda div {
+            margin: 2px 0;
         }
 
         .game-over {
@@ -359,25 +405,25 @@
                         <div class="stat-value" id="capturas-v">0</div>
                     </div>
                 </div>
+
+                <div class="controles">
+                    <h4>► COMANDOS</h4>
+                    <div class="comando-input-container">
+                        <input type="text" id="comando-input" placeholder="Ej: set move R > down">
+                        <button onclick="ejecutarComando()">▶</button>
+                    </div>
+                    <div class="comandos-ayuda">
+                        <div>► set move R > down</div>
+                        <div>► set move R > up</div>
+                        <div>► set move R > left</div>
+                        <div>► set move R > right</div>
+                    </div>
+                </div>
             </div>
 
-            <div class="movimientos-disponibles">
-                <h3>► COMANDOS</h3>
-                <div style="margin: 15px 0;">
-                    <input type="text" id="comando-input" 
-                           placeholder="Ej: set R > down left, set R > right" 
-                           style="width: 100%; padding: 10px; background-color: #1a1a1a; color: #00ff00; border: 2px solid #00ff00; font-family: 'Courier New', monospace; font-size: 1em;">
-                    <button onclick="ejecutarComando()" 
-                            style="width: 100%; margin-top: 10px; padding: 10px; background-color: #00ff00; color: #1a1a1a; border: none; cursor: pointer; font-family: 'Courier New', monospace; font-size: 1em;">
-                        ▶ EJECUTAR
-                    </button>
-                </div>
-                <div style="margin-top: 10px; font-size: 0.85em; color: #ffff00;">
-                    <div>► set R > down left (diagonal abajo-izquierda)</div>
-                    <div>► set R > down right (diagonal abajo-derecha)</div>
-                    <div>► set R > left (horizontal izquierda)</div>
-                    <div>► set R > right (horizontal derecha)</div>
-                </div>
+            <div class="ranking">
+                <h3>► RANKING TOP 10</h3>
+                <div id="ranking-content"></div>
             </div>
         </div>
     </div>
@@ -457,7 +503,7 @@
             if (bugActive) return;
             
             const chance = Math.random();
-            if (chance > 0.7) {  // 30% de probabilidad en lugar de 40%
+            if (chance > 0.7) {
                 bugActive = true;
                 
                 const problema = bugProblems[Math.floor(Math.random() * bugProblems.length)];
@@ -482,7 +528,7 @@
                 document.getElementById('hint-text').textContent = currentBugAnswer;
                 document.getElementById('fix-input').focus();
                 
-                addLog('⚠️ SISTEMA CORRUPTO! Corrige el error en el código para continuar', 'error');
+                addLog('⚠️ SISTEMA CORRUPTO!', 'error');
             }
         }
 
@@ -492,9 +538,9 @@
             if (userInput === currentBugAnswer) {
                 document.getElementById('bug-overlay').style.display = 'none';
                 bugActive = false;
-                addLog('✓ CORRECCIÓN EXITOSA! Sistema reparado.', 'capture');
+                addLog('✓ REPARADO!', 'capture');
             } else {
-                addLog('✗ Código incorrecto. Intenta de nuevo.', 'error');
+                addLog('✗ Incorrecto', 'error');
                 document.getElementById('fix-input').value = '';
                 document.getElementById('fix-input').focus();
             }
@@ -579,25 +625,30 @@
                         cell.textContent = '·';
                     }
                     
-                    cell.dataset.row = i;
-                    cell.dataset.col = j;
-                    cell.onclick = function() {
-                        if (!gameActive || bugActive) return;
-                        selectCell(i, j);
-                    };
-                    
                     rowDiv.appendChild(cell);
                 }
                 tableroDiv.appendChild(rowDiv);
             }
         }
 
-        function selectCell(row, col) {
-            addLog('Usa comandos "set R > down left" o "set R > down right"', 'error');
-        }
-
-        function mostrarMovimientos(movimientos) {
-            // Ya no se usa - ahora se usan comandos directamente
+        async function cargarRanking() {
+            try {
+                const response = await fetch('/ranking');
+                const data = await response.json();
+                
+                const rankingContent = document.getElementById('ranking-content');
+                rankingContent.innerHTML = '';
+                
+                data.ranking.forEach((entry, idx) => {
+                    const [nombre, elo] = entry;
+                    const div = document.createElement('div');
+                    div.className = 'ranking-entry' + (nombre === data.player_name ? ' current' : '');
+                    div.innerHTML = `<span>${idx + 1}. ${nombre}</span><span>${elo}</span>`;
+                    rankingContent.appendChild(div);
+                });
+            } catch (error) {
+                console.error('Error cargando ranking:', error);
+            }
         }
 
         async function nuevoJuego() {
@@ -614,9 +665,8 @@
                 const data = await response.json();
                 
                 document.getElementById('log-content').innerHTML = '';
-                addLog('SISTEMA INICIADO. JUGADOR: ' + nombre);
-                addLog('ELO JUGADOR: ' + data.player_elo + ' | ELO BOT: ' + elo);
-                addLog('BOT inicia...');
+                addLog('INICIO: ' + nombre);
+                addLog('ELO: ' + data.player_elo + ' vs ' + elo);
                 
                 if (data.player_elo) {
                     document.getElementById('player-elo').textContent = data.player_elo;
@@ -628,13 +678,13 @@
                 
                 renderTablero(data.tablero);
                 actualizarEstado(data.estado);
-                mostrarMovimientos(data.movimientos_disponibles);
                 
                 gameActive = true;
                 document.getElementById('game-over').style.display = 'none';
                 
-                addLog('Tu turno (ROJO)');
+                addLog('Tu turno (R)');
                 
+                cargarRanking();
                 activarBug();
                 
             } catch (error) {
@@ -645,7 +695,7 @@
         async function ejecutarMovimiento(movimiento) {
             if (!gameActive || bugActive) {
                 if (bugActive) {
-                    addLog('Repara el código primero', 'error');
+                    addLog('Repara el código', 'error');
                 }
                 return;
             }
@@ -676,15 +726,15 @@
                             addLog(data.victory_log, 'capture');
                         }
                         if (data.winner === 'R') {
-                            addLog('¡GANASTE! +2 ELO (Ahora: ' + data.player_elo + ')', 'capture');
+                            addLog('¡GANASTE! +2 ELO (' + data.player_elo + ')', 'capture');
                         }
                         gameActive = false;
                         mostrarGameOver(data.winner);
+                        cargarRanking();
                     } else {
                         if (data.logs_bot) {
                             data.logs_bot.forEach(log => addLog(log, 'bot'));
                         }
-                        mostrarMovimientos(data.movimientos_disponibles);
                         activarBug();
                     }
                     
@@ -711,11 +761,9 @@
             if (winner === 'R') {
                 gameOverText.textContent = '¡VICTORIA!';
                 gameOverText.style.color = '#ff0000';
-                addLog('¡VICTORIA DEL JUGADOR!', 'capture');
             } else {
                 gameOverText.textContent = '¡DERROTA!';
                 gameOverText.style.color = '#00ff00';
-                addLog('VICTORIA DEL BOT', 'bot');
             }
             
             gameOverDiv.style.display = 'block';
@@ -730,7 +778,8 @@
             }, 1000);
         }
 
-        addLog('Sistema listo. Inicia un juego.');
+        addLog('Sistema listo');
+        cargarRanking();
     </script>
 </body>
 </html>
