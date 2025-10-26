@@ -449,8 +449,8 @@
 
     <div class="container">
         <div class="header-1935">
-            <h1>═══ CHOQUE DE CENTINELAS ═══</h1>
-            <div style="font-size: 0.7em; letter-spacing: 2px; margin-top: 5px;">SISTEMA DE COMBATE TÁCTICO - EST. 1935</div>
+            <h1>_______ CHOQUE DE CENTINELAS _______</h1>
+            <div style="font-size: 0.7em; letter-spacing: 2px; margin-top: 5px;">[    SISTEMA DE COMBATE TÁCTICO - EST. 1935    ]</div>
         </div>
 
         <div class="mini-controls">
@@ -473,9 +473,9 @@
 
             <div class="tablero-container">
                 <div style="margin: 10px 0; text-align: center; font-size: 0.8em;">
-                    <span style="color: #ff3333;">●</span> ROJO |
-                    <span style="color: #33ff33;">●</span> VERDE |
-                    <span style="color: #ffff33;">★</span> NÚCLEO
+                    <span style="color: #ff3333;">•R</span> ROJO |
+                    <span style="color: #33ff33;">•V</span> VERDE |
+                    <span style="color: #ffff33;">×</span> NÚCLEO
                 </div>
                 <div id="tablero" class="tablero"></div>
 
@@ -592,20 +592,35 @@
         const nombreStatus = document.getElementById('nombre-status');
         const nuevoJuegoBtn = document.getElementById('nuevo-juego-btn');
 
-        nombreInput.addEventListener('input', function() {
+        nombreInput.addEventListener('input', async function() {
             const nombre = this.value.trim();
             if (nombre.length < 3) {
                 nombreStatus.textContent = 'Mínimo 3 caracteres.';
                 nombreStatus.style.color = '#ff3333';
                 nuevoJuegoBtn.disabled = true;
-            } else if (nombresUsados.has(nombre.toLowerCase())) {
-                nombreStatus.textContent = '¡Nombre ya en uso!';
-                nombreStatus.style.color = '#ff3333';
-                nuevoJuegoBtn.disabled = true;
             } else {
-                nombreStatus.textContent = 'Nombre disponible.';
-                nombreStatus.style.color = '#33ff33';
-                nuevoJuegoBtn.disabled = false;
+                try {
+                    const response = await fetch('/verificar_nombre', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({nombre: nombre})
+                    });
+                    const data = await response.json();
+                    
+                    if (data.disponible) {
+                        nombreStatus.textContent = '✓ Disponible';
+                        nombreStatus.style.color = '#33ff33';
+                        nuevoJuegoBtn.disabled = false;
+                    } else {
+                        nombreStatus.textContent = data.mensaje;
+                        nombreStatus.style.color = '#ff3333';
+                        nuevoJuegoBtn.disabled = true;
+                    }
+                } catch (error) {
+                    nombreStatus.textContent = 'Error al verificar';
+                    nombreStatus.style.color = '#ff3333';
+                    nuevoJuegoBtn.disabled = true;
+                }
             }
         });
 
@@ -724,13 +739,15 @@
 
                     if (content === 'R') {
                         cell.style.color = '#ff3333';
-                        cell.textContent = '●';
+                        cell.textContent = '•R';
+                        cell.style.fontSize = '0.7em';
                     } else if (content === 'V') {
                         cell.style.color = '#33ff33';
-                        cell.textContent = '●';
+                        cell.textContent = '•V';
+                        cell.style.fontSize = '0.7em';
                     } else if (content === 'N') {
                         cell.style.color = '#ffff33';
-                        cell.textContent = '★';
+                        cell.textContent = '×';
                     } else {
                         cell.textContent = '·';
                     }

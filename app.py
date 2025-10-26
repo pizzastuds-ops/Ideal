@@ -2,12 +2,14 @@
 from flask import Flask, render_template, request, jsonify, session
 import random
 import secrets
+from replit import db
 
 app = Flask(__name__)
 app.secret_key = secrets.token_hex(16)
 
-# Base de datos global de nombres registrados (en producción usar DB real)
-nombres_registrados = set()
+# Inicializar la lista de nombres en Replit DB si no existe
+if 'nombres_registrados' not in db:
+    db['nombres_registrados'] = []
 
 # --- CONSTANTES ---
 COLUMNAS = {'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4}
@@ -245,7 +247,8 @@ def verificar_nombre():
     if len(nombre) > 20:
         return jsonify({'disponible': False, 'mensaje': 'Máximo 20 caracteres'})
     
-    if nombre in nombres_registrados:
+    nombres_registrados = db.get('nombres_registrados', [])
+    if nombre.lower() in [n.lower() for n in nombres_registrados]:
         return jsonify({'disponible': False, 'mensaje': 'Nombre ya registrado'})
     
     return jsonify({'disponible': True})
@@ -258,9 +261,11 @@ def nuevo_juego():
     
     # Validar y registrar nombre si es nuevo jugador
     if 'player_name' not in session:
-        if nombre in nombres_registrados:
+        nombres_registrados = db.get('nombres_registrados', [])
+        if nombre.lower() in [n.lower() for n in nombres_registrados]:
             return jsonify({'error': 'Nombre ya registrado'}), 400
-        nombres_registrados.add(nombre)
+        nombres_registrados.append(nombre)
+        db['nombres_registrados'] = nombres_registrados
         session['player_name'] = nombre
         session['player_elo'] = 0  # ELO inicial 0
     else:
