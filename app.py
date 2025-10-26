@@ -289,6 +289,12 @@ def jugar_turno_bot(tablero, estado_juego, elo):
 def index():
     return render_template('index.html')
 
+@app.route('/qr')
+def qr_code():
+    # Obtener la URL del Repl
+    repl_url = request.url_root
+    return render_template('qr.html', url=repl_url)
+
 @app.route('/verificar_nombre', methods=['POST'])
 def verificar_nombre():
     data = request.json
@@ -312,19 +318,36 @@ def nuevo_juego():
     elo = int(data.get('elo', 100))
     nombre = data.get('nombre', 'Jugador').strip()
     
-    # Validar y registrar nombre si es nuevo jugador
-    if 'player_name' not in session or session.get('player_name') != nombre:
+    # Cargar o crear perfil de jugador
+    perfiles = db.get('perfiles', {})
+    
+    if nombre in perfiles:
+        # Jugador existente - cargar datos
+        perfil = perfiles[nombre]
+        session['player_name'] = nombre
+        session['player_elo'] = perfil.get('elo', 0)
+        session['victorias'] = perfil.get('victorias', 0)
+    else:
+        # Nuevo jugador - crear perfil
         nombres_registrados = db.get('nombres_registrados', [])
         if nombre.lower() in [n.lower() for n in nombres_registrados]:
             return jsonify({'error': 'Nombre ya registrado'}), 400
+        
         nombres_registrados.append(nombre)
         db['nombres_registrados'] = nombres_registrados
+        
+        # Crear perfil inicial
+        perfiles[nombre] = {
+            'elo': 0,
+            'victorias': 0,
+            'decoraciones': ['marco_basico', 'titulo_novato'],
+            'decoracion_activa': {'marco': 'marco_basico', 'titulo': 'titulo_novato', 'avatar': None}
+        }
+        db['perfiles'] = perfiles
+        
         session['player_name'] = nombre
-        session['player_elo'] = 0  # ELO inicial 0
+        session['player_elo'] = 0
         session['victorias'] = 0
-    else:
-        # Jugador ya existe, mantener su ELO y victorias
-        nombre = session['player_name']
     
     # No permitir booster si el jugador tiene ELO alto
     if session.get('player_elo', 0) >= 100 and elo >= 500:
@@ -354,7 +377,8 @@ def nuevo_juego():
         'game_over': False,
         'movimientos_disponibles': movimientos_disponibles,
         'player_name': session.get('player_name', 'Jugador'),
-        'player_elo': session.get('player_elo', 0)
+        'player_elo': session.get('player_elo', 0),
+        'victorias': session.get('victorias', 0)
     })
 
 @app.route('/mover', methods=['POST'])
@@ -364,6 +388,7 @@ def mover():
     
     data = request.json
     comando = data.get('movimiento', '').strip()
+    comando_original = comando
     
     # Comando rápido: S.r. +up/+down/+left/+right
     if comando.lower().startswith('s.r.'):
@@ -372,8 +397,6 @@ def mover():
             dir_rapida = partes_rapido[1].replace('+', '')
             if dir_rapida in ['up', 'down', 'left', 'right']:
                 direccion = dir_rapida
-                comando_original = comando
-                comando = f'set move r > {direccion}'
             else:
                 return jsonify({
                     'error': 'Dirección inválida',
@@ -386,8 +409,8 @@ def mover():
             }), 400
     else:
         # Formato tradicional: "set move R > down/up/left/right"
-        comando = comando.lower()
-        partes = comando.split()
+        comando_lower = comando.lower()
+        partes = comando_lower.split()
         
         if len(partes) < 5 or partes[0] != 'set' or partes[1] != 'move' or partes[2] != 'r' or partes[3] != '>':
             return jsonify({
@@ -396,7 +419,6 @@ def mover():
             }), 400
         
         direccion = partes[4]
-        comando_original = comando
     
     if direccion not in ['down', 'up', 'left', 'right']:
         return jsonify({
@@ -483,8 +505,18 @@ def mover():
         else:
             ganancia_elo = 5
         
-        session['player_elo'] = player_elo + ganancia_elo
-        session['victorias'] = session.get('victorias', 0) + 1
+        nuevo_elo = player_elo + ganancia_elo
+        nuevas_victorias = session.get('victorias', 0) + 1
+        
+        session['player_elo'] = nuevo_elo
+        session['victorias'] = nuevas_victorias
+        
+        # Guardar progreso en DB
+        perfiles = db.get('perfiles', {})
+        if session['player_name'] in perfiles:
+            perfiles[session['player_name']]['elo'] = nuevo_elo
+            perfiles[session['player_name']]['victorias'] = nuevas_victorias
+            db['perfiles'] = perfiles
         
         return jsonify({
             'tablero': tablero,
@@ -580,8 +612,10 @@ def comprar_decoracion():
     if elo_actual < costo:
         return jsonify({'error': f'Necesitas {costo} ELO (tienes {elo_actual})'}), 400
     
-    session['player_elo'] = elo_actual - costo
+    nuevo_elo = elo_actual - costo
+    session['player_elo'] = nuevo_elo
     perfil['decoraciones'].append(decoracion_id)
+    perfil['elo'] = nuevo_elo
     perfiles[nombre] = perfil
     db['perfiles'] = perfiles
     

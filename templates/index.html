@@ -487,6 +487,7 @@
             <button onclick="abrirModal('perfil-modal')">PERFIL</button>
             <button onclick="abrirModal('mini-modal')">MINIJUEGOS</button>
             <button onclick="abrirModal('multi-modal')">MULTIJUGADOR</button>
+            <button onclick="window.open('/qr', '_blank')">📱 QR</button>
         </div>
 
         <div class="main-content">
@@ -812,14 +813,8 @@
                 addLog("Debes ingresar un nombre de operador válido (mínimo 3 caracteres).", "error");
                 return;
             }
-            if (nombresUsados.has(nombreJugador.toLowerCase())) {
-                addLog("¡Ese nombre de operador ya está en uso!", "error");
-                return;
-            }
 
             jugadorActual.nombre = nombreJugador;
-            jugadorActual.elo = 0;
-            nombresUsados.add(nombreJugador.toLowerCase());
 
             try {
                 const response = await fetch('/nuevo_juego', {
@@ -837,7 +832,8 @@
                     jugadorActual.elo = data.player_elo;
                 }
                 
-                addLog(`► ELO INICIAL: ${jugadorActual.elo} vs BOT ${eloBot}`);
+                addLog(`► ELO ACTUAL: ${jugadorActual.elo} | VICTORIAS: ${data.victorias || 0}`);
+                addLog(`► RIVAL: BOT ${eloBot}`);
 
                 document.getElementById('player-elo').textContent = jugadorActual.elo;
 
@@ -968,22 +964,15 @@
         }
 
         function reiniciarAutomaticamente() {
-            addLog('Reiniciando sesión...', 'capture');
+            addLog('Reiniciando partida...', 'capture');
             setTimeout(() => {
-                const nombreJugadorInput = document.getElementById('nombre-jugador');
                 const eloInput = document.getElementById('elo');
-
-                nombreJugadorInput.disabled = false;
-                nuevoJuegoBtn.disabled = false;
                 eloInput.disabled = false;
-                nombreInput.value = '';
-                nombreStatus.textContent = '';
-                nombresUsados.delete(jugadorActual.nombre.toLowerCase());
-                jugadorActual = { nombre: '', elo: 0 };
-                document.getElementById('player-elo').textContent = '0';
                 document.getElementById('log-content').innerHTML = '';
                 document.getElementById('game-over').style.display = 'none';
-                addLog('Sistema listo para nueva sesión.');
+                addLog(`Sesión activa: ${jugadorActual.nombre} | ELO: ${jugadorActual.elo}`);
+                addLog('Listo para nueva partida.');
+                nuevoJuegoBtn.disabled = false;
                 cargarRanking();
             }, 1500);
         }

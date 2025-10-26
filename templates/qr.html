@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR - Choque de Centinelas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #1a1a1a;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .qr-container {
+            border: 3px double #33ff33;
+            padding: 30px;
+            background-color: #0a0a0a;
+            box-shadow: 0 0 20px rgba(51, 255, 51, 0.3);
+            text-align: center;
+            max-width: 500px;
+        }
+
+        h1 {
+            font-size: 2em;
+            margin-bottom: 20px;
+            color: #33ff33;
+            text-shadow: 2px 2px 0px rgba(51, 255, 51, 0.3);
+        }
+
+        #qrcode {
+            margin: 20px auto;
+            padding: 20px;
+            background-color: white;
+            display: inline-block;
+        }
+
+        .url-display {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #000;
+            border: 2px solid #33ff33;
+            word-break: break-all;
+            font-size: 0.9em;
+        }
+
+        .back-button {
+            margin-top: 20px;
+            padding: 12px 24px;
+            background-color: #33ff33;
+            color: #000;
+            border: none;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 1em;
+            text-transform: uppercase;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .back-button:hover {
+            background-color: #22cc22;
+            box-shadow: 0 0 10px #33ff33;
+        }
+    </style>
+</head>
+<body>
+    <div class="qr-container">
+        <h1>ACCESO WEB</h1>
+        <p style="margin-bottom: 15px;">Escanea el código QR para jugar desde tu móvil</p>
+        <div id="qrcode"></div>
+        <div class="url-display">
+            <strong>URL:</strong><br>
+            <span id="url-text">{{ url }}</span>
+        </div>
+        <a href="/" class="back-button">← Volver al Juego</a>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        const url = "{{ url }}";
+        new QRCode(document.getElementById("qrcode"), {
+            text: url,
+            width: 256,
+            height: 256,
+            colorDark: "#000000",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.H
+        });
+    </script>
+</body>
+</html>
