@@ -918,13 +918,13 @@
                 const response = await fetch('/nuevo_juego', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({nombre: nombreJugador, elo: eloBot})
+                    body: JSON.stringify({nombre: jugadorActual.nombre, elo: eloBot})
                 });
 
                 const data = await response.json();
 
                 document.getElementById('log-content').innerHTML = '';
-                addLog(`► INICIANDO SESIÓN: ${nombreJugador}`);
+                addLog(`► INICIANDO SESIÓN: ${jugadorActual.nombre}`);
 
                 if (data.player_elo !== undefined) {
                     jugadorActual.elo = data.player_elo;
