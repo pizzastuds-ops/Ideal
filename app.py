@@ -433,9 +433,9 @@ def mover():
         r, c = ficha_pos
         # Calcular destino según dirección
         if direccion == 'down':
-            nuevo_r, nuevo_c = r + 1, c
+            nuevo_r, nuevo_c = r - 1, c  # down disminuye fila (hacia abajo en tablero visual)
         elif direccion == 'up':
-            nuevo_r, nuevo_c = r - 1, c
+            nuevo_r, nuevo_c = r + 1, c  # up aumenta fila (hacia arriba en tablero visual)
         elif direccion == 'left':
             nuevo_r, nuevo_c = r, c - 1
         else:  # right
