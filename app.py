@@ -313,7 +313,7 @@ def nuevo_juego():
     nombre = data.get('nombre', 'Jugador').strip()
     
     # Validar y registrar nombre si es nuevo jugador
-    if 'player_name' not in session:
+    if 'player_name' not in session or session.get('player_name') != nombre:
         nombres_registrados = db.get('nombres_registrados', [])
         if nombre.lower() in [n.lower() for n in nombres_registrados]:
             return jsonify({'error': 'Nombre ya registrado'}), 400
@@ -323,7 +323,7 @@ def nuevo_juego():
         session['player_elo'] = 0  # ELO inicial 0
         session['victorias'] = 0
     else:
-        # Jugador ya existe, usar su nombre registrado
+        # Jugador ya existe, mantener su ELO y victorias
         nombre = session['player_name']
     
     # No permitir booster si el jugador tiene ELO alto

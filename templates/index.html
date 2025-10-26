@@ -825,15 +825,19 @@
                 const response = await fetch('/nuevo_juego', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({nombre: nombreJugador, elo_bot: eloBot})
+                    body: JSON.stringify({nombre: nombreJugador, elo: eloBot})
                 });
 
                 const data = await response.json();
 
                 document.getElementById('log-content').innerHTML = '';
                 addLog(`► INICIANDO SESIÓN: ${nombreJugador}`);
+                
+                if (data.player_elo !== undefined) {
+                    jugadorActual.elo = data.player_elo;
+                }
+                
                 addLog(`► ELO INICIAL: ${jugadorActual.elo} vs BOT ${eloBot}`);
-                addLog(`► RANKING GLOBAL: ${data.ranking.length} operadores`);
 
                 document.getElementById('player-elo').textContent = jugadorActual.elo;
 
@@ -893,7 +897,7 @@
                 const response = await fetch('/mover', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({movimiento: movimiento, jugador_elo: jugadorActual.elo})
+                    body: JSON.stringify({movimiento: movimiento})
                 });
 
                 const data = await response.json();
