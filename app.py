@@ -6,6 +6,9 @@ import secrets
 app = Flask(__name__)
 app.secret_key = secrets.token_hex(16)
 
+# Base de datos global de nombres registrados (en producción usar DB real)
+nombres_registrados = set()
+
 # --- CONSTANTES ---
 COLUMNAS = {'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4}
 FILAS = {'1': 0, '2': 1, '3': 2, '4': 3, '5': 4}
@@ -231,17 +234,42 @@ def jugar_turno_bot(tablero, estado_juego, elo):
 def index():
     return render_template('index.html')
 
+@app.route('/verificar_nombre', methods=['POST'])
+def verificar_nombre():
+    data = request.json
+    nombre = data.get('nombre', '').strip()
+    
+    if not nombre:
+        return jsonify({'disponible': False, 'mensaje': 'Nombre vacío'})
+    
+    if len(nombre) > 20:
+        return jsonify({'disponible': False, 'mensaje': 'Máximo 20 caracteres'})
+    
+    if nombre in nombres_registrados:
+        return jsonify({'disponible': False, 'mensaje': 'Nombre ya registrado'})
+    
+    return jsonify({'disponible': True})
+
 @app.route('/nuevo_juego', methods=['POST'])
 def nuevo_juego():
     data = request.json
     elo = int(data.get('elo', 100))
-    nombre = data.get('nombre', 'Jugador')
+    nombre = data.get('nombre', 'Jugador').strip()
     
-    # Inicializar o recuperar ELO del jugador
-    if 'player_elo' not in session:
-        session['player_elo'] = 1000
-    if 'player_name' not in session or nombre != session.get('player_name'):
+    # Validar y registrar nombre si es nuevo jugador
+    if 'player_name' not in session:
+        if nombre in nombres_registrados:
+            return jsonify({'error': 'Nombre ya registrado'}), 400
+        nombres_registrados.add(nombre)
         session['player_name'] = nombre
+        session['player_elo'] = 0  # ELO inicial 0
+    else:
+        # Jugador ya existe, usar su nombre registrado
+        nombre = session['player_name']
+    
+    # No permitir booster si el jugador tiene ELO alto
+    if session.get('player_elo', 0) >= 100 and elo >= 500:
+        elo = 400  # Limitar el ELO del bot para jugadores avanzados
     
     session['tablero'] = inicializar_tablero()
     session['estado_juego'] = {
@@ -267,7 +295,7 @@ def nuevo_juego():
         'game_over': False,
         'movimientos_disponibles': movimientos_disponibles,
         'player_name': session.get('player_name', 'Jugador'),
-        'player_elo': session.get('player_elo', 1000)
+        'player_elo': session.get('player_elo', 0)
     })
 
 @app.route('/mover', methods=['POST'])
@@ -276,18 +304,40 @@ def mover():
         return jsonify({'error': 'El juego ha terminado'}), 400
     
     data = request.json
-    comando = data.get('movimiento', '').lower()
+    comando = data.get('movimiento', '').strip()
     
-    # Formato esperado: "set move R > down/up/left/right"
-    partes = comando.split()
-    
-    if len(partes) < 5 or partes[0] != 'set' or partes[1] != 'move' or partes[2] != 'r' or partes[3] != '>':
-        return jsonify({
-            'error': 'Formato inválido',
-            'log': f'ERROR: Usa "set move R > down/up/left/right"'
-        }), 400
-    
-    direccion = partes[4]
+    # Comando rápido: S.r. +up/+down/+left/+right
+    if comando.lower().startswith('s.r.'):
+        partes_rapido = comando.lower().split()
+        if len(partes_rapido) >= 2:
+            dir_rapida = partes_rapido[1].replace('+', '')
+            if dir_rapida in ['up', 'down', 'left', 'right']:
+                direccion = dir_rapida
+                comando_original = comando
+                comando = f'set move r > {direccion}'
+            else:
+                return jsonify({
+                    'error': 'Dirección inválida',
+                    'log': f'ERROR: Usa S.r. +up/+down/+left/+right'
+                }), 400
+        else:
+            return jsonify({
+                'error': 'Formato inválido',
+                'log': f'ERROR: Usa S.r. +up/+down/+left/+right'
+            }), 400
+    else:
+        # Formato tradicional: "set move R > down/up/left/right"
+        comando = comando.lower()
+        partes = comando.split()
+        
+        if len(partes) < 5 or partes[0] != 'set' or partes[1] != 'move' or partes[2] != 'r' or partes[3] != '>':
+            return jsonify({
+                'error': 'Formato inválido',
+                'log': f'ERROR: Usa "set move R > down/up/left/right" o "S.r. +up"'
+            }), 400
+        
+        direccion = partes[4]
+        comando_original = comando
     
     if direccion not in ['down', 'up', 'left', 'right']:
         return jsonify({
@@ -340,16 +390,17 @@ def mover():
     
     origen_not = a_notacion(origen_coords)
     destino_not = a_notacion(destino_coords)
-    log_jugador = ""
+    
+    # Log detallado con código ejecutado
+    codigo_ejecutado = f"ejecutar_movimiento(tablero, [{origen_coords[0]}, {origen_coords[1]}], [{destino_coords[0]}, {destino_coords[1]}])"
+    log_jugador = f'>> {comando_original.upper()}\n   EXEC: {codigo_ejecutado}\n   ACCIÓN: Mover {direccion.upper()} | {origen_not}→{destino_not}'
     
     if target == 'N':
         estado_juego['R']['doble_mov'] = True
-        log_jugador = f'R > {direccion} ({origen_not}→{destino_not}) ¡NÚCLEO!'
+        log_jugador += f'\n   EVENTO: ¡CAPTURA NÚCLEO! +2 movimientos'
     elif target == 'V':
         estado_juego['R']['capturas'] += 1
-        log_jugador = f'R > {direccion} ({origen_not}→{destino_not}) ¡ELIMINA V! ({estado_juego["R"]["capturas"]})'
-    else:
-        log_jugador = f'R > {direccion} ({origen_not}→{destino_not})'
+        log_jugador += f'\n   EVENTO: ¡ELIMINA CENTINELA V! Total: {estado_juego["R"]["capturas"]}'
         
     tablero[destino_coords[0]][destino_coords[1]] = 'R'
     tablero[origen_coords[0]][origen_coords[1]] = '-'
@@ -361,17 +412,31 @@ def mover():
     if fichas_verdes_restantes == 0:
         session['game_over'] = True
         session['winner'] = 'R'
-        session['player_elo'] = session.get('player_elo', 1000) + 2
+        
+        # Calcular ganancia de ELO basada en el ELO del bot
+        bot_elo = session.get('elo', 100)
+        player_elo = session.get('player_elo', 0)
+        
+        if bot_elo >= 1000:
+            ganancia_elo = 20
+        elif bot_elo >= 500:
+            ganancia_elo = min(20, 10 + (bot_elo - 500) // 50)
+        else:
+            ganancia_elo = 5
+        
+        session['player_elo'] = player_elo + ganancia_elo
+        
         return jsonify({
             'tablero': tablero,
             'estado': estado_juego,
             'game_over': True,
             'winner': 'R',
             'log': log_jugador,
-            'victory_log': '¡VICTORIA!',
+            'victory_log': f'¡VICTORIA! +{ganancia_elo} ELO',
             'movimientos_disponibles': [],
             'player_name': session.get('player_name', 'Jugador'),
-            'player_elo': session.get('player_elo', 1000)
+            'player_elo': session.get('player_elo', 0),
+            'ganancia_elo': ganancia_elo
         })
     
     movimientos_bot, logs_bot = jugar_turno_bot(tablero, estado_juego, session['elo'])
@@ -407,7 +472,7 @@ def mover():
         'log': log_jugador,
         'movimientos_disponibles': movimientos_disponibles,
         'player_name': session.get('player_name', 'Jugador'),
-        'player_elo': session.get('player_elo', 1000)
+        'player_elo': session.get('player_elo', 0)
     })
 
 @app.route('/ranking', methods=['GET'])

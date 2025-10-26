@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -20,126 +19,169 @@
             line-height: 1.6;
         }
 
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
+        .header-1935 {
+            text-align: center;
+            border: 3px double #33ff33;
+            padding: 15px;
+            margin-bottom: 15px;
+            background-color: #0a0a0a;
+            box-shadow: inset 0 0 10px rgba(51, 255, 51, 0.2);
+        }
+
+        .header-1935 h1 {
+            font-size: 1.8em;
+            letter-spacing: 3px;
+            text-shadow: 2px 2px 0px rgba(51, 255, 51, 0.3);
         }
 
         .mini-controls {
             display: flex;
-            gap: 15px;
+            gap: 10px;
             align-items: center;
-            padding: 10px;
-            background-color: #2a2a2a;
-            border: 2px solid #00ff00;
-            margin-bottom: 20px;
+            padding: 8px;
+            background-color: #0a0a0a;
+            border: 2px solid #33ff33;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
         }
 
         .mini-controls label {
-            font-size: 0.9em;
+            font-size: 0.75em;
             white-space: nowrap;
+            text-transform: uppercase;
+            letter-spacing: 1px;
         }
 
         .mini-controls input[type="range"] {
-            width: 150px;
+            width: 100px;
+        }
+
+        .mini-controls input[type="text"] {
+            padding: 4px;
+            background-color: #000;
+            color: #33ff33;
+            border: 1px solid #33ff33;
+            font-family: 'Courier New', monospace;
+            font-size: 0.75em;
         }
 
         .mini-controls button {
-            padding: 8px 15px;
-            background-color: #1a1a1a;
-            color: #00ff00;
-            border: 2px solid #00ff00;
+            padding: 6px 12px;
+            background-color: #000;
+            color: #33ff33;
+            border: 2px solid #33ff33;
             cursor: pointer;
             font-family: 'Courier New', monospace;
-            font-size: 0.9em;
+            font-size: 0.75em;
+            text-transform: uppercase;
         }
 
         .mini-controls button:hover {
-            background-color: #3a3a3a;
+            background-color: #1a1a1a;
+            box-shadow: 0 0 5px #33ff33;
+        }
+
+        .mini-controls button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
         }
 
         .main-content {
             display: grid;
-            grid-template-columns: 250px 1fr 250px;
-            gap: 20px;
+            grid-template-columns: 220px 1fr 220px;
+            gap: 10px;
             align-items: start;
         }
 
         .log {
-            border: 2px solid #00ff00;
-            padding: 10px;
-            background-color: #2a2a2a;
-            height: 300px;
+            border: 2px double #33ff33;
+            padding: 8px;
+            background-color: #000;
+            height: 400px;
             overflow-y: auto;
+            box-shadow: inset 0 0 15px rgba(51, 255, 51, 0.1);
         }
 
         .log h3 {
-            margin-bottom: 8px;
-            font-size: 0.9em;
+            margin-bottom: 6px;
+            font-size: 0.7em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid #33ff33;
+            padding-bottom: 3px;
         }
 
         .log-entry {
-            margin: 3px 0;
-            padding: 3px;
-            border-left: 2px solid #00ff00;
-            padding-left: 8px;
-            font-size: 0.75em;
+            margin: 4px 0;
+            padding: 4px;
+            border-left: 2px solid #33ff33;
+            padding-left: 6px;
+            font-size: 0.65em;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
         }
 
         .log-entry.error {
-            color: #ff0000;
-            border-left-color: #ff0000;
+            color: #ff3333;
+            border-left-color: #ff3333;
         }
 
         .log-entry.bot {
-            color: #00ffff;
-            border-left-color: #00ffff;
+            color: #33ffff;
+            border-left-color: #33ffff;
         }
 
         .log-entry.capture {
-            color: #ffff00;
-            border-left-color: #ffff00;
+            color: #ffff33;
+            border-left-color: #ffff33;
         }
 
         .ranking {
-            border: 2px solid #ffff00;
-            padding: 10px;
-            background-color: #2a2a2a;
-            height: 300px;
+            border: 2px double #ffff33;
+            padding: 8px;
+            background-color: #000;
+            height: 400px;
             overflow-y: auto;
+            box-shadow: inset 0 0 15px rgba(255, 255, 51, 0.1);
         }
 
         .ranking h3 {
-            margin-bottom: 8px;
-            font-size: 0.9em;
-            color: #ffff00;
+            margin-bottom: 6px;
+            font-size: 0.7em;
+            color: #ffff33;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid #ffff33;
+            padding-bottom: 3px;
         }
 
         .ranking-entry {
             display: flex;
             justify-content: space-between;
-            padding: 5px;
+            padding: 4px;
             margin: 3px 0;
-            background-color: #1a1a1a;
-            border-left: 2px solid #ffff00;
-            font-size: 0.8em;
+            background-color: #000;
+            border-left: 2px solid #ffff33;
+            font-size: 0.65em;
         }
 
         .ranking-entry.current {
-            background-color: #3a3a3a;
-            border-left-color: #00ff00;
+            background-color: #1a1a1a;
+            border-left-color: #33ff33;
+            box-shadow: 0 0 3px #33ff33;
         }
 
         .tablero-container {
-            border: 2px solid #00ff00;
-            padding: 20px;
-            background-color: #2a2a2a;
+            border: 3px double #33ff33;
+            padding: 15px;
+            background-color: #000;
+            box-shadow: inset 0 0 20px rgba(51, 255, 51, 0.1);
         }
 
         .tablero {
             display: inline-block;
-            font-size: 1.8em;
-            margin: 20px 0;
+            font-size: 1.5em;
+            margin: 15px 0;
         }
 
         .tablero-row {
@@ -147,17 +189,19 @@
         }
 
         .cell {
-            width: 50px;
-            height: 50px;
-            border: 1px solid #00ff00;
+            width: 40px;
+            height: 40px;
+            border: 1px solid #33ff33;
             display: flex;
             align-items: center;
             justify-content: center;
             transition: all 0.2s;
+            background-color: #0a0a0a;
         }
 
         .cell:hover {
-            background-color: #3a3a3a;
+            background-color: #1a1a1a;
+            box-shadow: inset 0 0 5px #33ff33;
         }
 
         .stats {
@@ -168,59 +212,71 @@
         }
 
         .stat-box {
-            border: 1px solid #00ff00;
+            border: 1px solid #33ff33;
             padding: 10px;
             text-align: center;
-            background-color: #1a1a1a;
+            background-color: #000;
+            box-shadow: inset 0 0 10px rgba(51, 255, 51, 0.1);
         }
 
         .stat-value {
-            font-size: 1.5em;
+            font-size: 1.3em;
             font-weight: bold;
+            color: #ffff33;
         }
 
         .controles {
             margin-top: 15px;
-            border: 2px solid #00ff00;
+            border: 2px solid #33ff33;
             padding: 10px;
-            background-color: #1a1a1a;
+            background-color: #000;
+            box-shadow: inset 0 0 10px rgba(51, 255, 51, 0.1);
         }
 
         .controles h4 {
-            margin-bottom: 8px;
-            font-size: 0.9em;
+            margin-bottom: 6px;
+            font-size: 0.7em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid #33ff33;
+            padding-bottom: 3px;
         }
 
         .comando-input-container {
             display: flex;
             gap: 5px;
-            margin-top: 10px;
+            margin-top: 8px;
         }
 
         .comando-input-container input {
             flex: 1;
-            padding: 8px;
-            background-color: #0a0a0a;
-            color: #00ff00;
-            border: 2px solid #00ff00;
+            padding: 6px;
+            background-color: #000;
+            color: #33ff33;
+            border: 2px solid #33ff33;
             font-family: 'Courier New', monospace;
-            font-size: 0.9em;
+            font-size: 0.75em;
         }
 
         .comando-input-container button {
-            padding: 8px 15px;
-            background-color: #00ff00;
-            color: #1a1a1a;
+            padding: 6px 12px;
+            background-color: #33ff33;
+            color: #000;
             border: none;
             cursor: pointer;
             font-family: 'Courier New', monospace;
-            font-size: 0.9em;
+            font-size: 0.75em;
+            text-transform: uppercase;
+        }
+
+        .comando-input-container button:hover {
+            background-color: #22cc22;
         }
 
         .comandos-ayuda {
-            margin-top: 8px;
-            font-size: 0.75em;
-            color: #ffff00;
+            margin-top: 5px;
+            font-size: 0.6em;
+            color: #ffff33;
         }
 
         .comandos-ayuda div {
@@ -232,17 +288,34 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background-color: #2a2a2a;
-            border: 4px solid #00ff00;
-            padding: 40px;
+            background-color: #0a0a0a;
+            border: 4px double #33ff33;
+            padding: 30px;
             text-align: center;
             z-index: 1000;
             display: none;
+            box-shadow: 0 0 15px #33ff33;
         }
 
         .game-over h2 {
-            font-size: 3em;
-            margin-bottom: 20px;
+            font-size: 2em;
+            margin-bottom: 15px;
+            color: #ffff33;
+        }
+
+        .game-over button {
+            padding: 8px 15px;
+            background-color: #33ff33;
+            color: #000;
+            border: 2px solid #000;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            text-transform: uppercase;
+        }
+
+        .game-over button:hover {
+            background-color: #22cc22;
         }
 
         .bug-overlay {
@@ -261,20 +334,22 @@
             max-width: 800px;
             margin: 50px auto;
             padding: 30px;
-            background-color: #1a1a1a;
-            border: 3px solid #ff0000;
+            background-color: #000;
+            border: 3px solid #ff3333;
+            box-shadow: 0 0 20px rgba(255, 51, 51, 0.3);
         }
 
         .code-container h2 {
-            color: #ff0000;
+            color: #ff3333;
             margin-bottom: 20px;
             font-size: 2em;
             animation: glitch 0.5s infinite;
+            text-shadow: 1px 1px 0px rgba(255, 51, 51, 0.3);
         }
 
         .code-block {
             background-color: #0a0a0a;
-            border: 2px solid #00ff00;
+            border: 2px solid #ff3333;
             padding: 15px;
             margin: 20px 0;
             font-family: 'Courier New', monospace;
@@ -286,33 +361,35 @@
             width: 40px;
             color: #666;
             user-select: none;
+            font-family: 'Courier New', monospace;
         }
 
         .code-line {
             margin: 3px 0;
+            font-family: 'Courier New', monospace;
         }
 
         .code-line.error-line {
-            background-color: rgba(255, 0, 0, 0.2);
-            border-left: 3px solid #ff0000;
+            background-color: rgba(255, 51, 51, 0.2);
+            border-left: 3px solid #ff3333;
             padding-left: 10px;
         }
 
         .error-message {
-            color: #ff0000;
-            font-size: 1.2em;
+            color: #ff3333;
+            font-size: 1.1em;
             margin: 20px 0;
             padding: 15px;
-            border: 2px solid #ff0000;
-            background-color: rgba(255, 0, 0, 0.1);
+            border: 2px solid #ff3333;
+            background-color: rgba(255, 51, 51, 0.1);
         }
 
         .fix-input {
             width: 100%;
             padding: 10px;
-            background-color: #0a0a0a;
-            color: #00ff00;
-            border: 2px solid #00ff00;
+            background-color: #000;
+            color: #33ff33;
+            border: 2px solid #33ff33;
             font-family: 'Courier New', monospace;
             font-size: 1em;
             margin: 10px 0;
@@ -321,13 +398,14 @@
         .fix-button {
             width: 100%;
             padding: 15px;
-            background-color: #ff0000;
+            background-color: #ff3333;
             color: #ffffff;
             border: 3px solid #ffffff;
             cursor: pointer;
             font-size: 1.3em;
             font-family: 'Courier New', monospace;
             margin-top: 20px;
+            box-shadow: 0 0 10px rgba(255, 51, 51, 0.5);
         }
 
         .fix-button:hover {
@@ -359,9 +437,9 @@
             </div>
             <div class="code-block" id="code-block"></div>
             <div style="margin-top: 20px;">
-                <label style="color: #00ff00; font-size: 1.1em;">Corrige el código (línea <span id="error-line-num">X</span>):</label>
+                <label style="color: #33ff33; font-size: 1em;">Corrige el código (línea <span id="error-line-num">X</span>):</label>
                 <div style="position: relative;">
-                    <div id="hint-text" style="position: absolute; top: 10px; left: 10px; color: #00ff00; opacity: 0.3; pointer-events: none; font-family: 'Courier New', monospace; font-size: 1em; z-index: 1;"></div>
+                    <div id="hint-text" style="position: absolute; top: 10px; left: 10px; color: #33ff33; opacity: 0.3; pointer-events: none; font-family: 'Courier New', monospace; font-size: 1em; z-index: 1;"></div>
                     <input type="text" id="fix-input" class="fix-input" placeholder="Escribe el código correcto aquí..." style="position: relative; z-index: 2; background-color: transparent;">
                 </div>
                 <button class="fix-button" onclick="verificarFix()">APLICAR CORRECCIÓN</button>
@@ -370,15 +448,21 @@
     </div>
 
     <div class="container">
+        <div class="header-1935">
+            <h1>═══ CHOQUE DE CENTINELAS ═══</h1>
+            <div style="font-size: 0.7em; letter-spacing: 2px; margin-top: 5px;">SISTEMA DE COMBATE TÁCTICO - EST. 1935</div>
+        </div>
+
         <div class="mini-controls">
-            <label>NOMBRE:</label>
-            <input type="text" id="nombre-jugador" placeholder="Tu nombre" value="Jugador" style="padding: 5px; background-color: #1a1a1a; color: #00ff00; border: 2px solid #00ff00; font-family: 'Courier New', monospace;">
-            <label>TU ELO:</label>
-            <span id="player-elo" style="font-size: 1.2em; font-weight: bold; color: #ffff00;">1000</span>
-            <label style="margin-left: 20px;">ELO BOT:</label>
-            <input type="range" id="elo" min="0" max="500" value="250" step="50">
-            <span id="elo-value">250</span>
-            <button onclick="nuevoJuego()">▶ NUEVO JUEGO</button>
+            <label>OPERADOR:</label>
+            <input type="text" id="nombre-jugador" placeholder="REGISTRAR NOMBRE" maxlength="20">
+            <span id="nombre-status" style="font-size: 0.65em;"></span>
+            <label>ELO:</label>
+            <span id="player-elo" style="font-size: 1em; font-weight: bold; color: #ffff33;">0</span>
+            <label>BOT:</label>
+            <input type="range" id="elo" min="0" max="1000" value="100" step="100">
+            <span id="elo-value">100</span>
+            <button id="nuevo-juego-btn" onclick="nuevoJuego()">▶ INICIAR</button>
         </div>
 
         <div class="main-content">
@@ -388,13 +472,13 @@
             </div>
 
             <div class="tablero-container">
-                <div style="margin: 10px 0; text-align: center; font-size: 0.9em;">
-                    <span style="color: #ff0000;">●</span> ROJO | 
-                    <span style="color: #00ff00;">●</span> VERDE | 
-                    <span style="color: #ffff00;">★</span> NÚCLEO
+                <div style="margin: 10px 0; text-align: center; font-size: 0.8em;">
+                    <span style="color: #ff3333;">●</span> ROJO |
+                    <span style="color: #33ff33;">●</span> VERDE |
+                    <span style="color: #ffff33;">★</span> NÚCLEO
                 </div>
                 <div id="tablero" class="tablero"></div>
-                
+
                 <div class="stats">
                     <div class="stat-box">
                         <div>CAPTURAS R</div>
@@ -409,14 +493,17 @@
                 <div class="controles">
                     <h4>► COMANDOS</h4>
                     <div class="comando-input-container">
-                        <input type="text" id="comando-input" placeholder="Ej: set move R > down">
+                        <input type="text" id="comando-input" placeholder="Ej: S.r. +down">
                         <button onclick="ejecutarComando()">▶</button>
                     </div>
                     <div class="comandos-ayuda">
+                        <div style="color: #ffff33;">RÁPIDO:</div>
+                        <div>► S.r. +down</div>
+                        <div>► S.r. +up</div>
+                        <div>► S.r. +left</div>
+                        <div>► S.r. +right</div>
+                        <div style="color: #ffff33; margin-top: 5px;">COMPLETO:</div>
                         <div>► set move R > down</div>
-                        <div>► set move R > up</div>
-                        <div>► set move R > left</div>
-                        <div>► set move R > right</div>
                     </div>
                 </div>
             </div>
@@ -439,6 +526,8 @@
         let bugActive = false;
         let currentBugAnswer = '';
         let currentBugCode = [];
+        let jugadorActual = { nombre: '', elo: 0 };
+        const nombresUsados = new Set();
 
         const bugProblems = [
             {
@@ -499,42 +588,63 @@
             document.getElementById('elo-value').textContent = this.value;
         });
 
+        const nombreInput = document.getElementById('nombre-jugador');
+        const nombreStatus = document.getElementById('nombre-status');
+        const nuevoJuegoBtn = document.getElementById('nuevo-juego-btn');
+
+        nombreInput.addEventListener('input', function() {
+            const nombre = this.value.trim();
+            if (nombre.length < 3) {
+                nombreStatus.textContent = 'Mínimo 3 caracteres.';
+                nombreStatus.style.color = '#ff3333';
+                nuevoJuegoBtn.disabled = true;
+            } else if (nombresUsados.has(nombre.toLowerCase())) {
+                nombreStatus.textContent = '¡Nombre ya en uso!';
+                nombreStatus.style.color = '#ff3333';
+                nuevoJuegoBtn.disabled = true;
+            } else {
+                nombreStatus.textContent = 'Nombre disponible.';
+                nombreStatus.style.color = '#33ff33';
+                nuevoJuegoBtn.disabled = false;
+            }
+        });
+
         function activarBug() {
             if (bugActive) return;
-            
+
             const chance = Math.random();
             if (chance > 0.7) {
                 bugActive = true;
-                
+
                 const problema = bugProblems[Math.floor(Math.random() * bugProblems.length)];
                 currentBugAnswer = problema.answer.trim();
                 currentBugCode = problema.code;
-                
+
                 document.getElementById('error-desc').textContent = problema.desc;
                 document.getElementById('error-line-num').textContent = problema.errorLine + 1;
-                
+
                 const codeBlock = document.getElementById('code-block');
                 codeBlock.innerHTML = '';
-                
+
                 problema.code.forEach((line, idx) => {
                     const lineDiv = document.createElement('div');
                     lineDiv.className = 'code-line' + (idx === problema.errorLine ? ' error-line' : '');
                     lineDiv.innerHTML = `<span class="line-number">${idx + 1}</span>${line}`;
                     codeBlock.appendChild(lineDiv);
                 });
-                
+
                 document.getElementById('bug-overlay').style.display = 'block';
                 document.getElementById('fix-input').value = '';
                 document.getElementById('hint-text').textContent = currentBugAnswer;
                 document.getElementById('fix-input').focus();
-                
+
                 addLog('⚠️ SISTEMA CORRUPTO!', 'error');
             }
         }
 
         function verificarFix() {
             const userInput = document.getElementById('fix-input').value.trim();
-            
+
             if (userInput === currentBugAnswer) {
                 document.getElementById('bug-overlay').style.display = 'none';
                 bugActive = false;
@@ -579,7 +689,7 @@
             const logContent = document.getElementById('log-content');
             const entry = document.createElement('div');
             entry.className = 'log-entry ' + type;
-            entry.textContent = '> ' + message;
+            entry.textContent = message;
             logContent.appendChild(entry);
             logContent.scrollTop = logContent.scrollHeight;
         }
@@ -587,22 +697,22 @@
         function renderTablero(tablero) {
             const tableroDiv = document.getElementById('tablero');
             tableroDiv.innerHTML = '';
-            
+
             const columnLabels = document.createElement('div');
             columnLabels.style.display = 'flex';
             columnLabels.style.marginBottom = '5px';
-            columnLabels.innerHTML = '<div style="width: 50px;"></div>';
+            columnLabels.innerHTML = '<div style="width: 40px;"></div>';
             ['A', 'B', 'C', 'D', 'E'].forEach(col => {
-                columnLabels.innerHTML += `<div style="width: 50px; text-align: center;">${col}</div>`;
+                columnLabels.innerHTML += `<div style="width: 40px; text-align: center;">${col}</div>`;
             });
             tableroDiv.appendChild(columnLabels);
 
             for (let i = 4; i >= 0; i--) {
                 const rowDiv = document.createElement('div');
                 rowDiv.className = 'tablero-row';
-                
+
                 const rowLabel = document.createElement('div');
-                rowLabel.style.width = '50px';
+                rowLabel.style.width = '40px';
                 rowLabel.style.textAlign = 'center';
                 rowLabel.textContent = (i + 1);
                 rowDiv.appendChild(rowLabel);
@@ -611,20 +721,20 @@
                     const cell = document.createElement('div');
                     cell.className = 'cell';
                     const content = tablero[i][j];
-                    
+
                     if (content === 'R') {
-                        cell.style.color = '#ff0000';
+                        cell.style.color = '#ff3333';
                         cell.textContent = '●';
                     } else if (content === 'V') {
-                        cell.style.color = '#00ff00';
+                        cell.style.color = '#33ff33';
                         cell.textContent = '●';
                     } else if (content === 'N') {
-                        cell.style.color = '#ffff00';
+                        cell.style.color = '#ffff33';
                         cell.textContent = '★';
                     } else {
                         cell.textContent = '·';
                     }
-                    
+
                     rowDiv.appendChild(cell);
                 }
                 tableroDiv.appendChild(rowDiv);
@@ -635,98 +745,139 @@
             try {
                 const response = await fetch('/ranking');
                 const data = await response.json();
-                
+
                 const rankingContent = document.getElementById('ranking-content');
                 rankingContent.innerHTML = '';
-                
+
                 data.ranking.forEach((entry, idx) => {
                     const [nombre, elo] = entry;
                     const div = document.createElement('div');
-                    div.className = 'ranking-entry' + (nombre === data.player_name ? ' current' : '');
+                    div.className = 'ranking-entry' + (nombre === jugadorActual.nombre ? ' current' : '');
                     div.innerHTML = `<span>${idx + 1}. ${nombre}</span><span>${elo}</span>`;
                     rankingContent.appendChild(div);
                 });
             } catch (error) {
                 console.error('Error cargando ranking:', error);
+                addLog('ERROR al cargar ranking: ' + error.message, 'error');
             }
         }
 
         async function nuevoJuego() {
-            const elo = document.getElementById('elo').value;
-            const nombre = document.getElementById('nombre-jugador').value || 'Jugador';
-            
+            const nombreJugadorInput = document.getElementById('nombre-jugador');
+            const nombreJugador = nombreJugadorInput.value.trim();
+            const eloBot = parseInt(document.getElementById('elo').value);
+
+            if (nombreJugador.length < 3) {
+                addLog("Debes ingresar un nombre de operador válido (mínimo 3 caracteres).", "error");
+                return;
+            }
+            if (nombresUsados.has(nombreJugador.toLowerCase())) {
+                addLog("¡Ese nombre de operador ya está en uso!", "error");
+                return;
+            }
+
+            jugadorActual.nombre = nombreJugador;
+            jugadorActual.elo = 0;
+            nombresUsados.add(nombreJugador.toLowerCase());
+
             try {
                 const response = await fetch('/nuevo_juego', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({elo: elo, nombre: nombre})
+                    body: JSON.stringify({nombre: nombreJugador, elo_bot: eloBot})
                 });
-                
+
                 const data = await response.json();
-                
+
                 document.getElementById('log-content').innerHTML = '';
-                addLog('INICIO: ' + nombre);
-                addLog('ELO: ' + data.player_elo + ' vs ' + elo);
-                
-                if (data.player_elo) {
-                    document.getElementById('player-elo').textContent = data.player_elo;
-                }
-                
+                addLog(`► INICIANDO SESIÓN: ${nombreJugador}`);
+                addLog(`► ELO INICIAL: ${jugadorActual.elo} vs BOT ${eloBot}`);
+                addLog(`► RANKING GLOBAL: ${data.ranking.length} operadores`);
+
+                document.getElementById('player-elo').textContent = jugadorActual.elo;
+
                 if (data.logs) {
                     data.logs.forEach(log => addLog(log, 'bot'));
                 }
-                
+
                 renderTablero(data.tablero);
                 actualizarEstado(data.estado);
-                
+
                 gameActive = true;
                 document.getElementById('game-over').style.display = 'none';
-                
+                nombreInput.disabled = true;
+                nuevoJuegoBtn.disabled = true;
+                document.getElementById('elo').disabled = true;
+
                 addLog('Tu turno (R)');
-                
+
                 cargarRanking();
                 activarBug();
-                
+
             } catch (error) {
-                addLog('ERROR: ' + error.message, 'error');
+                addLog('ERROR AL INICIAR JUEGO: ' + error.message, 'error');
+                gameActive = false;
             }
         }
 
-        async function ejecutarMovimiento(movimiento) {
+        async function ejecutarMovimiento(comando) {
             if (!gameActive || bugActive) {
                 if (bugActive) {
-                    addLog('Repara el código', 'error');
+                    addLog('Repara el código del sistema antes de continuar.', 'error');
+                } else if (!gameActive) {
+                    addLog('El juego aún no ha comenzado o ha terminado.', 'error');
                 }
                 return;
             }
-            
+
+            const comandoLimpio = comando.toLowerCase().trim();
+            let movimiento = '';
+
+            if (comandoLimpio.startsWith('s.r.')) {
+                movimiento = comandoLimpio.replace('s.r.', '').trim();
+            } else if (comandoLimpio.startsWith('set move r >')) {
+                movimiento = comandoLimpio.replace('set move r >', '').trim();
+            } else {
+                addLog(`Comando desconocido: "${comando}". Usa los comandos de ayuda.`, 'error');
+                return;
+            }
+
+            if (!['up', 'down', 'left', 'right'].includes(movimiento)) {
+                addLog(`Dirección inválida: "${movimiento}". Usa up, down, left, o right.`, 'error');
+                return;
+            }
+
             try {
+                addLog(`> ${comando}`);
                 const response = await fetch('/mover', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({movimiento: movimiento})
+                    body: JSON.stringify({movimiento: movimiento, jugador_elo: jugadorActual.elo})
                 });
-                
+
                 const data = await response.json();
-                
+
                 if (response.ok) {
                     if (data.log) {
                         addLog(data.log);
                     }
-                    
+
                     renderTablero(data.tablero);
                     actualizarEstado(data.estado);
-                    
-                    if (data.player_elo) {
-                        document.getElementById('player-elo').textContent = data.player_elo;
+
+                    if (data.player_elo !== undefined) {
+                        jugadorActual.elo = data.player_elo;
+                        document.getElementById('player-elo').textContent = jugadorActual.elo;
                     }
-                    
+
                     if (data.game_over) {
                         if (data.victory_log) {
                             addLog(data.victory_log, 'capture');
                         }
                         if (data.winner === 'R') {
-                            addLog('¡GANASTE! +2 ELO (' + data.player_elo + ')', 'capture');
+                            addLog(`VICTORIA! ELO: ${jugadorActual.elo} (+${data.elo_ganado})`, 'capture');
+                        } else {
+                            addLog(`DERROTA. ELO: ${jugadorActual.elo} (${data.elo_ganado})`, 'error');
                         }
                         gameActive = false;
                         mostrarGameOver(data.winner);
@@ -737,15 +888,17 @@
                         }
                         activarBug();
                     }
-                    
+
                 } else {
                     if (data.log) {
                         addLog(data.log, 'error');
+                    } else {
+                        addLog(`Error del servidor: ${response.status}`, 'error');
                     }
                 }
-                
+
             } catch (error) {
-                addLog('ERROR: ' + error.message, 'error');
+                addLog('ERROR DE RED: ' + error.message, 'error');
             }
         }
 
@@ -757,28 +910,43 @@
         function mostrarGameOver(winner) {
             const gameOverDiv = document.getElementById('game-over');
             const gameOverText = document.getElementById('game-over-text');
-            
+
             if (winner === 'R') {
                 gameOverText.textContent = '¡VICTORIA!';
-                gameOverText.style.color = '#ff0000';
+                gameOverText.style.color = '#33ff33';
             } else {
                 gameOverText.textContent = '¡DERROTA!';
-                gameOverText.style.color = '#00ff00';
+                gameOverText.style.color = '#ff3333';
             }
-            
+
             gameOverDiv.style.display = 'block';
-            
-            setTimeout(reiniciarAutomaticamente, 3000);
         }
 
         function reiniciarAutomaticamente() {
-            addLog('Reiniciando...', 'capture');
+            addLog('Reiniciando sesión...', 'capture');
             setTimeout(() => {
-                nuevoJuego();
-            }, 1000);
+                const nombreJugadorInput = document.getElementById('nombre-jugador');
+                const eloInput = document.getElementById('elo');
+
+                nombreJugadorInput.disabled = false;
+                nuevoJuegoBtn.disabled = false;
+                eloInput.disabled = false;
+                nombreInput.value = '';
+                nombreStatus.textContent = '';
+                nombresUsados.delete(jugadorActual.nombre.toLowerCase());
+                jugadorActual = { nombre: '', elo: 0 };
+                document.getElementById('player-elo').textContent = '0';
+                document.getElementById('log-content').innerHTML = '';
+                document.getElementById('game-over').style.display = 'none';
+                addLog('Sistema listo para nueva sesión.');
+                cargarRanking();
+            }, 1500);
         }
 
-        addLog('Sistema listo');
+        // Inicialización
+        addLog('Sistema de combate Choque de Centinelas cargado.');
+        addLog('Por favor, introduce tu nombre de operador para comenzar.');
+        nuevoJuegoBtn.disabled = true; // Deshabilitar hasta que se ingrese un nombre válido
         cargarRanking();
     </script>
 </body>
