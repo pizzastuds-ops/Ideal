@@ -476,14 +476,18 @@
 
         <div class="mini-controls">
             <label>OPERADOR:</label>
-            <input type="text" id="nombre-jugador" placeholder="REGISTRAR NOMBRE" maxlength="20">
+            <input type="text" id="nombre-jugador" placeholder="NOMBRE DE USUARIO" maxlength="20">
+            <input type="password" id="password-jugador" placeholder="CONTRASEÑA" style="padding: 4px; background-color: #000; color: #33ff33; border: 1px solid #33ff33; font-family: 'Courier New', monospace; font-size: 0.75em;">
             <span id="nombre-status" style="font-size: 0.65em;"></span>
+            <button id="registrar-btn" onclick="registrarUsuario()">REGISTRAR</button>
+            <button id="login-btn" onclick="iniciarSesion()">INICIAR SESIÓN</button>
+            <button id="logout-btn" onclick="cerrarSesion()" style="display:none;">CERRAR SESIÓN</button>
             <label>ELO:</label>
             <span id="player-elo" style="font-size: 1em; font-weight: bold; color: #ffff33;">0</span>
             <label>BOT:</label>
             <input type="range" id="elo" min="0" max="1000" value="100" step="100">
             <span id="elo-value">100</span>
-            <button id="nuevo-juego-btn" onclick="nuevoJuego()">▶ INICIAR</button>
+            <button id="nuevo-juego-btn" onclick="nuevoJuego()" disabled>▶ INICIAR</button>
             <button onclick="abrirModal('perfil-modal')">PERFIL</button>
             <button onclick="abrirModal('mini-modal')">MINIJUEGOS</button>
             <button onclick="abrirModal('multi-modal')">MULTIJUGADOR</button>
@@ -612,40 +616,136 @@
         });
 
         const nombreInput = document.getElementById('nombre-jugador');
+        const passwordInput = document.getElementById('password-jugador');
         const nombreStatus = document.getElementById('nombre-status');
         const nuevoJuegoBtn = document.getElementById('nuevo-juego-btn');
+        const registrarBtn = document.getElementById('registrar-btn');
+        const loginBtn = document.getElementById('login-btn');
+        const logoutBtn = document.getElementById('logout-btn');
 
-        nombreInput.addEventListener('input', async function() {
-            const nombre = this.value.trim();
+        async function registrarUsuario() {
+            const nombre = nombreInput.value.trim();
+            const password = passwordInput.value;
+
             if (nombre.length < 3) {
-                nombreStatus.textContent = 'Mínimo 3 caracteres.';
+                nombreStatus.textContent = 'Nombre debe tener al menos 3 caracteres';
                 nombreStatus.style.color = '#ff3333';
-                nuevoJuegoBtn.disabled = true;
-            } else {
-                try {
-                    const response = await fetch('/verificar_nombre', {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify({nombre: nombre})
-                    });
-                    const data = await response.json();
-
-                    if (data.disponible) {
-                        nombreStatus.textContent = '✓ Disponible';
-                        nombreStatus.style.color = '#33ff33';
-                        nuevoJuegoBtn.disabled = false;
-                    } else {
-                        nombreStatus.textContent = data.mensaje;
-                        nombreStatus.style.color = '#ff3333';
-                        nuevoJuegoBtn.disabled = true;
-                    }
-                } catch (error) {
-                    nombreStatus.textContent = 'Error al verificar';
-                    nombreStatus.style.color = '#ff3333';
-                    nuevoJuegoBtn.disabled = true;
-                }
+                return;
             }
-        });
+
+            if (password.length < 6) {
+                nombreStatus.textContent = 'Contraseña debe tener al menos 6 caracteres';
+                nombreStatus.style.color = '#ff3333';
+                return;
+            }
+
+            try {
+                const response = await fetch('/registrar', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({nombre: nombre, password: password})
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    jugadorActual.nombre = data.nombre;
+                    jugadorActual.elo = data.elo;
+                    document.getElementById('player-elo').textContent = data.elo;
+                    nombreStatus.textContent = '✓ Registrado e iniciado sesión';
+                    nombreStatus.style.color = '#33ff33';
+                    addLog(`✓ Usuario registrado: ${data.nombre}`, 'capture');
+                    actualizarUIAutenticado();
+                } else {
+                    nombreStatus.textContent = data.error || 'Error al registrar';
+                    nombreStatus.style.color = '#ff3333';
+                    addLog(`✗ Error: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                nombreStatus.textContent = 'Error de conexión';
+                nombreStatus.style.color = '#ff3333';
+                addLog('Error al registrar: ' + error.message, 'error');
+            }
+        }
+
+        async function iniciarSesion() {
+            const nombre = nombreInput.value.trim();
+            const password = passwordInput.value;
+
+            if (!nombre || !password) {
+                nombreStatus.textContent = 'Ingresa nombre y contraseña';
+                nombreStatus.style.color = '#ff3333';
+                return;
+            }
+
+            try {
+                const response = await fetch('/iniciar_sesion', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({nombre: nombre, password: password})
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    jugadorActual.nombre = data.nombre;
+                    jugadorActual.elo = data.elo;
+                    document.getElementById('player-elo').textContent = data.elo;
+                    nombreStatus.textContent = '✓ Sesión iniciada';
+                    nombreStatus.style.color = '#33ff33';
+                    addLog(`✓ Bienvenido: ${data.nombre} | ELO: ${data.elo} | Victorias: ${data.victorias}`, 'capture');
+                    actualizarUIAutenticado();
+                } else {
+                    nombreStatus.textContent = data.error || 'Error al iniciar sesión';
+                    nombreStatus.style.color = '#ff3333';
+                    addLog(`✗ Error: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                nombreStatus.textContent = 'Error de conexión';
+                nombreStatus.style.color = '#ff3333';
+                addLog('Error al iniciar sesión: ' + error.message, 'error');
+            }
+        }
+
+        async function cerrarSesion() {
+            try {
+                const response = await fetch('/cerrar_sesion', {
+                    method: 'POST'
+                });
+
+                if (response.ok) {
+                    jugadorActual.nombre = '';
+                    jugadorActual.elo = 0;
+                    nombreInput.value = '';
+                    passwordInput.value = '';
+                    document.getElementById('player-elo').textContent = '0';
+                    nombreStatus.textContent = '';
+                    addLog('Sesión cerrada', 'bot');
+                    actualizarUINoAutenticado();
+                }
+            } catch (error) {
+                addLog('Error al cerrar sesión: ' + error.message, 'error');
+            }
+        }
+
+        function actualizarUIAutenticado() {
+            nombreInput.disabled = true;
+            passwordInput.disabled = true;
+            registrarBtn.style.display = 'none';
+            loginBtn.style.display = 'none';
+            logoutBtn.style.display = 'inline-block';
+            nuevoJuegoBtn.disabled = false;
+            cargarRanking();
+        }
+
+        function actualizarUINoAutenticado() {
+            nombreInput.disabled = false;
+            passwordInput.disabled = false;
+            registrarBtn.style.display = 'inline-block';
+            loginBtn.style.display = 'inline-block';
+            logoutBtn.style.display = 'none';
+            nuevoJuegoBtn.disabled = true;
+        }
 
         function activarBug() {
             if (bugActive) return;
@@ -807,16 +907,12 @@
         }
 
         async function nuevoJuego() {
-            const nombreJugadorInput = document.getElementById('nombre-jugador');
-            const nombreJugador = nombreJugadorInput.value.trim();
-            const eloBot = parseInt(document.getElementById('elo').value);
-
-            if (nombreJugador.length < 3) {
-                addLog("Debes ingresar un nombre de operador válido (mínimo 3 caracteres).", "error");
+            if (!jugadorActual.nombre) {
+                addLog("Debes iniciar sesión primero.", "error");
                 return;
             }
 
-            jugadorActual.nombre = nombreJugador;
+            const eloBot = parseInt(document.getElementById('elo').value);
 
             try {
                 const response = await fetch('/nuevo_juego', {
@@ -1015,22 +1111,23 @@
                     jugadorActual.elo = data.elo;
                     document.getElementById('nombre-jugador').value = data.nombre;
                     document.getElementById('player-elo').textContent = data.elo;
-                    nombreStatus.textContent = '✓ Sesión recuperada';
+                    nombreStatus.textContent = '✓ Sesión activa';
                     nombreStatus.style.color = '#33ff33';
-                    nuevoJuegoBtn.disabled = false;
-                    addLog(`Sesión recuperada: ${data.nombre} | ELO: ${data.elo} | Victorias: ${data.victorias}`);
+                    addLog(`Sesión recuperada: ${data.nombre} | ELO: ${data.elo} | Victorias: ${data.victorias}`, 'capture');
+                    actualizarUIAutenticado();
                 } else {
-                    addLog('Por favor, introduce tu nombre de operador para comenzar.');
+                    addLog('Por favor, regístrate o inicia sesión para comenzar.');
+                    actualizarUINoAutenticado();
                 }
             } catch (error) {
                 addLog('Error al verificar sesión.');
+                actualizarUINoAutenticado();
             }
         }
 
         // Inicialización
         addLog('Sistema de combate Choque de Centinelas cargado.');
         verificarSesionActiva();
-        nuevoJuegoBtn.disabled = true; // Deshabilitar hasta que se ingrese un nombre válido
         cargarRanking();
         // cargarSalasDisponibles(); // Llamar al cargar para mostrar salas iniciales si es necesario
         // cargarMinijuegos();
