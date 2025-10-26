@@ -97,8 +97,8 @@ def es_movimiento_valido(ficha, origen, destino, tablero):
             return True
         return False
     elif ficha == 'V':
-        # Puede moverse horizontal y vertical (una casilla)
-        if (dy == 0 and dx == 1) or (dx == 0 and dy == 1):
+        # Puede moverse solo vertical (una casilla arriba o abajo)
+        if dx == 0 and dy == 1:
             return True
         return False
     
