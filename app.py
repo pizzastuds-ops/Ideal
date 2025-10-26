@@ -31,10 +31,12 @@ def es_movimiento_valido(ficha, origen, destino, tablero):
     if tablero[destino[0]][destino[1]] == ficha: return False
     
     if ficha == 'R':
-        # Solo puede moverse ABAJO (fila menor)
-        if destino[0] >= origen[0]: return False
+        # Puede moverse ABAJO diagonal O horizontal (una casilla)
+        if destino[0] > origen[0]: return False  # No puede subir
         # Diagonal abajo-izquierda o diagonal abajo-derecha
-        if dy == 1 and dx == 1: return True
+        if dy == 1 and dx == 1 and destino[0] < origen[0]: return True
+        # Horizontal (izquierda o derecha) - una casilla
+        if dy == 0 and dx == 1: return True
         return False
     elif ficha == 'V':
         if dy == 0 and dx == 1: return True
@@ -236,6 +238,13 @@ def index():
 def nuevo_juego():
     data = request.json
     elo = int(data.get('elo', 100))
+    nombre = data.get('nombre', 'Jugador')
+    
+    # Inicializar o recuperar ELO del jugador
+    if 'player_elo' not in session:
+        session['player_elo'] = 1000
+    if 'player_name' not in session or nombre != session.get('player_name'):
+        session['player_name'] = nombre
     
     session['tablero'] = inicializar_tablero()
     session['estado_juego'] = {
@@ -259,7 +268,9 @@ def nuevo_juego():
         'movimientos_bot': movimientos,
         'logs': logs,
         'game_over': False,
-        'movimientos_disponibles': movimientos_disponibles
+        'movimientos_disponibles': movimientos_disponibles,
+        'player_name': session.get('player_name', 'Jugador'),
+        'player_elo': session.get('player_elo', 1000)
     })
 
 @app.route('/mover', methods=['POST'])
@@ -270,22 +281,27 @@ def mover():
     data = request.json
     comando = data.get('movimiento', '').lower()
     
-    # Formato esperado: "set R > down left" o "set R > down right"
+    # Formato esperado: "set R > down left/right" o "set R > left/right"
     partes = comando.split()
     
-    if len(partes) < 4 or partes[0] != 'set' or partes[1] != 'r' or partes[2] != '>' or partes[3] != 'down':
+    if len(partes) < 4 or partes[0] != 'set' or partes[1] != 'r' or partes[2] != '>':
         return jsonify({
             'error': 'Formato inválido',
-            'log': f'ERROR: Usa el formato "set R > down direccion". Ejemplo: "set R > down left"'
+            'log': f'ERROR: Usa "set R > down left/right" o "set R > left/right"'
         }), 400
     
-    if len(partes) < 5:
-        return jsonify({
-            'error': 'Dirección faltante',
-            'log': f'ERROR: Especifica la dirección. Usa "set R > down left" o "set R > down right"'
-        }), 400
+    # Verificar si es movimiento diagonal (down) o horizontal
+    es_diagonal = partes[3] == 'down'
     
-    direccion = partes[4]
+    if es_diagonal:
+        if len(partes) < 5:
+            return jsonify({
+                'error': 'Dirección faltante',
+                'log': f'ERROR: Especifica la dirección. Usa "set R > down left" o "set R > down right"'
+            }), 400
+        direccion = partes[4]
+    else:
+        direccion = partes[3]
     
     if direccion not in ['left', 'right']:
         return jsonify({
@@ -311,13 +327,20 @@ def mover():
     
     for ficha_pos in fichas_rojas:
         r, c = ficha_pos
-        # Calcular destino según dirección
-        if direccion == 'left':
-            # Diagonal abajo-izquierda
-            nuevo_r, nuevo_c = r - 1, c - 1
-        else:  # right
-            # Diagonal abajo-derecha
-            nuevo_r, nuevo_c = r - 1, c + 1
+        # Calcular destino según dirección y tipo de movimiento
+        if es_diagonal:
+            if direccion == 'left':
+                # Diagonal abajo-izquierda
+                nuevo_r, nuevo_c = r - 1, c - 1
+            else:  # right
+                # Diagonal abajo-derecha
+                nuevo_r, nuevo_c = r - 1, c + 1
+        else:
+            # Movimiento horizontal
+            if direccion == 'left':
+                nuevo_r, nuevo_c = r, c - 1
+            else:  # right
+                nuevo_r, nuevo_c = r, c + 1
         
         destino_temp = [nuevo_r, nuevo_c]
         
@@ -327,9 +350,10 @@ def mover():
             break
     
     if not origen_coords:
+        tipo_mov = "abajo-" + direccion if es_diagonal else direccion
         return jsonify({
             'error': 'Movimiento no disponible',
-            'log': f'ERROR: Ninguna ficha roja puede moverse hacia abajo-{direccion}'
+            'log': f'ERROR: Ninguna ficha roja puede moverse hacia {tipo_mov}'
         }), 400
     
     target = tablero[destino_coords[0]][destino_coords[1]]
@@ -338,14 +362,16 @@ def mover():
     destino_not = a_notacion(destino_coords)
     log_jugador = ""
     
+    tipo_mov_str = f"down {direccion}" if es_diagonal else direccion
+    
     if target == 'N':
         estado_juego['R']['doble_mov'] = True
-        log_jugador = f'JUGADOR: set R > down {direccion} ({origen_not}→{destino_not}) | ¡CAPTURA NÚCLEO! +2 movimientos extra opcionales'
+        log_jugador = f'JUGADOR: set R > {tipo_mov_str} ({origen_not}→{destino_not}) | ¡CAPTURA NÚCLEO! +2 movimientos extra opcionales'
     elif target == 'V':
         estado_juego['R']['capturas'] += 1
-        log_jugador = f'JUGADOR: set R > down {direccion} ({origen_not}→{destino_not}) | ¡ELIMINA CENTINELA VERDE! Total eliminados: {estado_juego["R"]["capturas"]}'
+        log_jugador = f'JUGADOR: set R > {tipo_mov_str} ({origen_not}→{destino_not}) | ¡ELIMINA CENTINELA VERDE! Total eliminados: {estado_juego["R"]["capturas"]}'
     else:
-        log_jugador = f'JUGADOR: set R > down {direccion} ({origen_not}→{destino_not})'
+        log_jugador = f'JUGADOR: set R > {tipo_mov_str} ({origen_not}→{destino_not})'
         
     tablero[destino_coords[0]][destino_coords[1]] = 'R'
     tablero[origen_coords[0]][origen_coords[1]] = '-'
@@ -357,6 +383,7 @@ def mover():
     if fichas_verdes_restantes == 0:
         session['game_over'] = True
         session['winner'] = 'R'
+        session['player_elo'] = session.get('player_elo', 1000) + 2
         return jsonify({
             'tablero': tablero,
             'estado': estado_juego,
@@ -364,7 +391,9 @@ def mover():
             'winner': 'R',
             'log': log_jugador,
             'victory_log': '¡TODAS LAS FICHAS VERDES ELIMINADAS! ¡¡¡VICTORIA DEL JUGADOR!!!',
-            'movimientos_disponibles': []
+            'movimientos_disponibles': [],
+            'player_name': session.get('player_name', 'Jugador'),
+            'player_elo': session.get('player_elo', 1000)
         })
     
     movimientos_bot, logs_bot = jugar_turno_bot(tablero, estado_juego, session['elo'])
@@ -384,7 +413,9 @@ def mover():
             'winner': 'V',
             'log': log_jugador,
             'victory_log': '¡TODAS LAS FICHAS ROJAS ELIMINADAS! ¡¡¡VICTORIA DEL BOT!!!',
-            'movimientos_disponibles': []
+            'movimientos_disponibles': [],
+            'player_name': session.get('player_name', 'Jugador'),
+            'player_elo': session.get('player_elo', 1000)
         })
     
     movimientos_disponibles = obtener_todos_movimientos_jugador(tablero, 'R')
@@ -396,7 +427,9 @@ def mover():
         'logs_bot': logs_bot,
         'game_over': False,
         'log': log_jugador,
-        'movimientos_disponibles': movimientos_disponibles
+        'movimientos_disponibles': movimientos_disponibles,
+        'player_name': session.get('player_name', 'Jugador'),
+        'player_elo': session.get('player_elo', 1000)
     })
 
 if __name__ == '__main__':

@@ -325,7 +325,11 @@
 
     <div class="container">
         <div class="mini-controls">
-            <label>ELO:</label>
+            <label>NOMBRE:</label>
+            <input type="text" id="nombre-jugador" placeholder="Tu nombre" value="Jugador" style="padding: 5px; background-color: #1a1a1a; color: #00ff00; border: 2px solid #00ff00; font-family: 'Courier New', monospace;">
+            <label>TU ELO:</label>
+            <span id="player-elo" style="font-size: 1.2em; font-weight: bold; color: #ffff00;">1000</span>
+            <label style="margin-left: 20px;">ELO BOT:</label>
             <input type="range" id="elo" min="0" max="500" value="250" step="50">
             <span id="elo-value">250</span>
             <button onclick="nuevoJuego()">▶ NUEVO JUEGO</button>
@@ -361,7 +365,7 @@
                 <h3>► COMANDOS</h3>
                 <div style="margin: 15px 0;">
                     <input type="text" id="comando-input" 
-                           placeholder="Escribe: set R > down left o set R > down right" 
+                           placeholder="Ej: set R > down left, set R > right" 
                            style="width: 100%; padding: 10px; background-color: #1a1a1a; color: #00ff00; border: 2px solid #00ff00; font-family: 'Courier New', monospace; font-size: 1em;">
                     <button onclick="ejecutarComando()" 
                             style="width: 100%; margin-top: 10px; padding: 10px; background-color: #00ff00; color: #1a1a1a; border: none; cursor: pointer; font-family: 'Courier New', monospace; font-size: 1em;">
@@ -371,6 +375,8 @@
                 <div style="margin-top: 10px; font-size: 0.85em; color: #ffff00;">
                     <div>► set R > down left (diagonal abajo-izquierda)</div>
                     <div>► set R > down right (diagonal abajo-derecha)</div>
+                    <div>► set R > left (horizontal izquierda)</div>
+                    <div>► set R > right (horizontal derecha)</div>
                 </div>
             </div>
         </div>
@@ -451,7 +457,7 @@
             if (bugActive) return;
             
             const chance = Math.random();
-            if (chance > 0.6) {
+            if (chance > 0.7) {  // 30% de probabilidad en lugar de 40%
                 bugActive = true;
                 
                 const problema = bugProblems[Math.floor(Math.random() * bugProblems.length)];
@@ -596,19 +602,25 @@
 
         async function nuevoJuego() {
             const elo = document.getElementById('elo').value;
+            const nombre = document.getElementById('nombre-jugador').value || 'Jugador';
             
             try {
                 const response = await fetch('/nuevo_juego', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({elo: elo})
+                    body: JSON.stringify({elo: elo, nombre: nombre})
                 });
                 
                 const data = await response.json();
                 
                 document.getElementById('log-content').innerHTML = '';
-                addLog('SISTEMA INICIADO. ELO: ' + elo);
+                addLog('SISTEMA INICIADO. JUGADOR: ' + nombre);
+                addLog('ELO JUGADOR: ' + data.player_elo + ' | ELO BOT: ' + elo);
                 addLog('BOT inicia...');
+                
+                if (data.player_elo) {
+                    document.getElementById('player-elo').textContent = data.player_elo;
+                }
                 
                 if (data.logs) {
                     data.logs.forEach(log => addLog(log, 'bot'));
@@ -655,9 +667,16 @@
                     renderTablero(data.tablero);
                     actualizarEstado(data.estado);
                     
+                    if (data.player_elo) {
+                        document.getElementById('player-elo').textContent = data.player_elo;
+                    }
+                    
                     if (data.game_over) {
                         if (data.victory_log) {
                             addLog(data.victory_log, 'capture');
+                        }
+                        if (data.winner === 'R') {
+                            addLog('¡GANASTE! +2 ELO (Ahora: ' + data.player_elo + ')', 'capture');
                         }
                         gameActive = false;
                         mostrarGameOver(data.winner);
