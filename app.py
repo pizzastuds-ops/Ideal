@@ -7,23 +7,21 @@ app = Flask(__name__)
 app.secret_key = secrets.token_hex(16)
 
 # --- CONSTANTES ---
-COLUMNAS = {'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4}
-FILAS = {'1': 0, '2': 1, '3': 2, '4': 3, '5': 4}
+COLUMNAS = {'A': 0, 'B': 1, 'C': 2}
+FILAS = {'1': 0, '2': 1, '3': 2}
 COLUMNAS_INV = {v: k for k, v in COLUMNAS.items()}
 FILAS_INV = {v: k for k, v in FILAS.items()}
 
 def inicializar_tablero():
     tablero = [
-        ['V', '-', '-', '-', 'V'],
-        ['-', '-', '-', '-', '-'],
-        ['-', '-', 'N', '-', '-'],
-        ['-', '-', '-', '-', '-'],
-        ['R', '-', '-', '-', 'R']
+        ['V', '-', '-'],
+        ['-', 'N', '-'],
+        ['-', '-', 'R']
     ]
     return tablero
 
 def es_movimiento_valido(ficha, origen, destino, tablero):
-    if not (0 <= destino[0] <= 4 and 0 <= destino[1] <= 4): return False
+    if not (0 <= destino[0] <= 2 and 0 <= destino[1] <= 2): return False
     dx = abs(origen[1] - destino[1])
     dy = abs(origen[0] - destino[0])
     if dx > 1 or dy > 1: return False
@@ -31,17 +29,15 @@ def es_movimiento_valido(ficha, origen, destino, tablero):
     if tablero[destino[0]][destino[1]] == ficha: return False
     
     if ficha == 'R':
-        # VALIDACIÓN: NO puede moverse verticalmente
-        if dx == 0 and dy > 0:
-            return False
-        
+        # Rojo: horizontal y diagonal abajo (sin subir)
         if destino[0] > origen[0]: return False
         if dy == 0 and dx == 1: return True
         if dy == 1 and dx == 1 and destino[0] < origen[0]: return True
         return False
     elif ficha == 'V':
-        # Verde solo horizontal
+        # Verde: horizontal y vertical
         if dy == 0 and dx == 1: return True
+        if dx == 0 and dy == 1: return True
         return False
     
     return False
@@ -64,8 +60,8 @@ def a_notacion(coords):
 
 def encontrar_fichas(tablero, jugador):
     fichas = []
-    for r in range(5):
-        for c in range(5):
+    for r in range(3):
+        for c in range(3):
             if tablero[r][c] == jugador:
                 fichas.append([r, c])
     return fichas

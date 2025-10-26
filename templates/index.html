@@ -227,10 +227,7 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>╔═══════════════════════════════╗</h1>
-            <h1>║ CHOQUE DE CENTINELAS v1.0 ║</h1>
-            <h1>╚═══════════════════════════════╝</h1>
-            <p style="margin-top: 10px;">SISTEMA: READY_</p>
+            <p>SISTEMA: READY_</p>
         </div>
 
         <div class="main-content">
@@ -327,12 +324,12 @@
             columnLabels.style.display = 'flex';
             columnLabels.style.marginBottom = '5px';
             columnLabels.innerHTML = '<div style="width: 40px;"></div>';
-            ['A', 'B', 'C', 'D', 'E'].forEach(col => {
+            ['A', 'B', 'C'].forEach(col => {
                 columnLabels.innerHTML += `<div style="width: 40px; text-align: center;">${col}</div>`;
             });
             tableroDiv.appendChild(columnLabels);
 
-            for (let i = 4; i >= 0; i--) {
+            for (let i = 2; i >= 0; i--) {
                 const rowDiv = document.createElement('div');
                 rowDiv.className = 'tablero-row';
                 
@@ -342,7 +339,7 @@
                 rowLabel.textContent = (i + 1);
                 rowDiv.appendChild(rowLabel);
 
-                for (let j = 0; j < 5; j++) {
+                for (let j = 0; j < 3; j++) {
                     const cell = document.createElement('div');
                     cell.className = 'cell';
                     const content = tablero[i][j];
@@ -377,7 +374,7 @@
         }
 
         function selectCell(row, col) {
-            const cols = ['A', 'B', 'C', 'D', 'E'];
+            const cols = ['A', 'B', 'C'];
             const notation = cols[col] + (row + 1);
             
             document.querySelectorAll('.cell').forEach(c => c.classList.remove('selected'));
