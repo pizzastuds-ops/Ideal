@@ -93,7 +93,7 @@ def es_movimiento_valido(ficha, origen, destino, tablero):
     
     if ficha == 'R':
         # Puede moverse en 4 direcciones cardinales (una casilla)
-        if (dy == 1 and dx == 0) or (dy == 0 and dx == 1):
+        if (dy == 1 and dx == 0) or (dy == 0 and dx == 1) or (dx == 1 and dy == 0) or (dx == 0 and dy == 1):
             return True
         return False
     elif ficha == 'V':
