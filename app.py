@@ -31,9 +31,10 @@ def es_movimiento_valido(ficha, origen, destino, tablero):
     if tablero[destino[0]][destino[1]] == ficha: return False
     
     if ficha == 'R':
-        if destino[0] > origen[0]: return False
-        if dy == 0 and dx == 1: return True
-        if dy == 1 and dx == 1 and destino[0] < origen[0]: return True
+        # Solo puede moverse ABAJO (fila menor)
+        if destino[0] >= origen[0]: return False
+        # Diagonal abajo-izquierda o diagonal abajo-derecha
+        if dy == 1 and dx == 1: return True
         return False
     elif ficha == 'V':
         if dy == 0 and dx == 1: return True
@@ -267,61 +268,84 @@ def mover():
         return jsonify({'error': 'El juego ha terminado'}), 400
     
     data = request.json
-    movimiento = data.get('movimiento', '').upper().replace(' ', '')
+    comando = data.get('movimiento', '').lower()
     
-    partes = movimiento.split('-')
-    if len(partes) != 2:
+    # Formato esperado: "set R > down left" o "set R > down right"
+    partes = comando.split()
+    
+    if len(partes) < 4 or partes[0] != 'set' or partes[1] != 'r' or partes[2] != '>' or partes[3] != 'down':
         return jsonify({
             'error': 'Formato inválido',
-            'log': f'ERROR: Formato inválido. Usa formato A5-A4'
+            'log': f'ERROR: Usa el formato "set R > down direccion". Ejemplo: "set R > down left"'
         }), 400
     
-    origen_not, destino_not = partes[0], partes[1]
+    if len(partes) < 5:
+        return jsonify({
+            'error': 'Dirección faltante',
+            'log': f'ERROR: Especifica la dirección. Usa "set R > down left" o "set R > down right"'
+        }), 400
     
-    origen_coords = a_coords(origen_not)
-    destino_coords = a_coords(destino_not)
+    direccion = partes[4]
+    
+    if direccion not in ['left', 'right']:
+        return jsonify({
+            'error': 'Dirección inválida',
+            'log': f'ERROR: Dirección inválida "{direccion}". Usa "left" o "right"'
+        }), 400
     
     tablero = session['tablero']
     estado_juego = session['estado_juego']
     
-    if not origen_coords or not destino_coords:
+    # Encontrar fichas rojas
+    fichas_rojas = encontrar_fichas(tablero, 'R')
+    
+    if not fichas_rojas:
         return jsonify({
-            'error': 'Coordenadas inválidas',
-            'log': f'ERROR: Coordenadas inválidas "{origen_not}-{destino_not}". Usa formato A1-E5'
+            'error': 'No hay fichas rojas',
+            'log': f'ERROR: No quedan fichas rojas en el tablero'
         }), 400
     
-    if tablero[origen_coords[0]][origen_coords[1]] != 'R':
-        return jsonify({
-            'error': 'No hay ficha roja en el origen',
-            'log': f'ERROR: La casilla {origen_not} no contiene tu ficha (R)'
-        }), 400
+    # Seleccionar la primera ficha roja disponible que pueda moverse en esa dirección
+    origen_coords = None
+    destino_coords = None
     
-    dx = abs(origen_coords[1] - destino_coords[1])
-    dy = abs(origen_coords[0] - destino_coords[0])
+    for ficha_pos in fichas_rojas:
+        r, c = ficha_pos
+        # Calcular destino según dirección
+        if direccion == 'left':
+            # Diagonal abajo-izquierda
+            nuevo_r, nuevo_c = r - 1, c - 1
+        else:  # right
+            # Diagonal abajo-derecha
+            nuevo_r, nuevo_c = r - 1, c + 1
+        
+        destino_temp = [nuevo_r, nuevo_c]
+        
+        if es_movimiento_valido('R', ficha_pos, destino_temp, tablero):
+            origen_coords = ficha_pos
+            destino_coords = destino_temp
+            break
     
-    if dx == 0 and dy > 0:
+    if not origen_coords:
         return jsonify({
-            'error': 'Movimiento vertical no permitido',
-            'log': f'ERROR: {origen_not}-{destino_not} | ¡NO PUEDES MOVERTE VERTICALMENTE! Solo horizontal o diagonal hacia abajo.'
-        }), 400
-    
-    if not es_movimiento_valido('R', origen_coords, destino_coords, tablero):
-        return jsonify({
-            'error': 'Movimiento ilegal',
-            'log': f'ERROR: {origen_not}-{destino_not} | Movimiento ilegal. Rojo solo puede: Horizontal o Diagonal ABAJO'
+            'error': 'Movimiento no disponible',
+            'log': f'ERROR: Ninguna ficha roja puede moverse hacia abajo-{direccion}'
         }), 400
     
     target = tablero[destino_coords[0]][destino_coords[1]]
+    
+    origen_not = a_notacion(origen_coords)
+    destino_not = a_notacion(destino_coords)
     log_jugador = ""
     
     if target == 'N':
         estado_juego['R']['doble_mov'] = True
-        log_jugador = f'JUGADOR: {origen_not}-{destino_not} | ¡CAPTURA NÚCLEO! +2 movimientos extra opcionales'
+        log_jugador = f'JUGADOR: set R > down {direccion} ({origen_not}→{destino_not}) | ¡CAPTURA NÚCLEO! +2 movimientos extra opcionales'
     elif target == 'V':
         estado_juego['R']['capturas'] += 1
-        log_jugador = f'JUGADOR: {origen_not}-{destino_not} | ¡ELIMINA CENTINELA VERDE! Total eliminados: {estado_juego["R"]["capturas"]}'
+        log_jugador = f'JUGADOR: set R > down {direccion} ({origen_not}→{destino_not}) | ¡ELIMINA CENTINELA VERDE! Total eliminados: {estado_juego["R"]["capturas"]}'
     else:
-        log_jugador = f'JUGADOR: {origen_not}-{destino_not}'
+        log_jugador = f'JUGADOR: set R > down {direccion} ({origen_not}→{destino_not})'
         
     tablero[destino_coords[0]][destino_coords[1]] = 'R'
     tablero[origen_coords[0]][origen_coords[1]] = '-'

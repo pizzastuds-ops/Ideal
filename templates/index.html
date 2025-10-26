@@ -314,7 +314,10 @@
             <div class="code-block" id="code-block"></div>
             <div style="margin-top: 20px;">
                 <label style="color: #00ff00; font-size: 1.1em;">Corrige el código (línea <span id="error-line-num">X</span>):</label>
-                <input type="text" id="fix-input" class="fix-input" placeholder="Escribe el código correcto aquí...">
+                <div style="position: relative;">
+                    <div id="hint-text" style="position: absolute; top: 10px; left: 10px; color: #00ff00; opacity: 0.3; pointer-events: none; font-family: 'Courier New', monospace; font-size: 1em; z-index: 1;"></div>
+                    <input type="text" id="fix-input" class="fix-input" placeholder="Escribe el código correcto aquí..." style="position: relative; z-index: 2; background-color: transparent;">
+                </div>
                 <button class="fix-button" onclick="verificarFix()">APLICAR CORRECCIÓN</button>
             </div>
         </div>
@@ -354,9 +357,21 @@
                 </div>
             </div>
 
-            <div class="movimientos-disponibles" id="movimientos-container" style="display: none;">
-                <h3>► MOVIMIENTOS</h3>
-                <div class="movimientos-list" id="movimientos-list"></div>
+            <div class="movimientos-disponibles">
+                <h3>► COMANDOS</h3>
+                <div style="margin: 15px 0;">
+                    <input type="text" id="comando-input" 
+                           placeholder="Escribe: set R > down left o set R > down right" 
+                           style="width: 100%; padding: 10px; background-color: #1a1a1a; color: #00ff00; border: 2px solid #00ff00; font-family: 'Courier New', monospace; font-size: 1em;">
+                    <button onclick="ejecutarComando()" 
+                            style="width: 100%; margin-top: 10px; padding: 10px; background-color: #00ff00; color: #1a1a1a; border: none; cursor: pointer; font-family: 'Courier New', monospace; font-size: 1em;">
+                        ▶ EJECUTAR
+                    </button>
+                </div>
+                <div style="margin-top: 10px; font-size: 0.85em; color: #ffff00;">
+                    <div>► set R > down left (diagonal abajo-izquierda)</div>
+                    <div>► set R > down right (diagonal abajo-derecha)</div>
+                </div>
             </div>
         </div>
     </div>
@@ -458,6 +473,7 @@
                 
                 document.getElementById('bug-overlay').style.display = 'block';
                 document.getElementById('fix-input').value = '';
+                document.getElementById('hint-text').textContent = currentBugAnswer;
                 document.getElementById('fix-input').focus();
                 
                 addLog('⚠️ SISTEMA CORRUPTO! Corrige el error en el código para continuar', 'error');
@@ -483,6 +499,29 @@
                 verificarFix();
             }
         });
+
+        document.getElementById('fix-input').addEventListener('input', function(e) {
+            const hint = document.getElementById('hint-text');
+            if (this.value.length > 0) {
+                hint.style.display = 'none';
+            } else {
+                hint.style.display = 'block';
+            }
+        });
+
+        document.getElementById('comando-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                ejecutarComando();
+            }
+        });
+
+        function ejecutarComando() {
+            const comando = document.getElementById('comando-input').value;
+            if (comando.trim()) {
+                ejecutarMovimiento(comando);
+                document.getElementById('comando-input').value = '';
+            }
+        }
 
         function addLog(message, type = '') {
             const logContent = document.getElementById('log-content');
@@ -548,40 +587,11 @@
         }
 
         function selectCell(row, col) {
-            const cols = ['A', 'B', 'C', 'D', 'E'];
-            const notation = cols[col] + (row + 1);
-            
-            document.querySelectorAll('.cell').forEach(c => c.classList.remove('selected'));
-            
-            if (selectedCell === null) {
-                selectedCell = notation;
-                document.querySelector(`[data-row="${row}"][data-col="${col}"]`).classList.add('selected');
-            } else {
-                const movimiento = selectedCell + '-' + notation;
-                selectedCell = null;
-                ejecutarMovimiento(movimiento);
-            }
+            addLog('Usa comandos "set R > down left" o "set R > down right"', 'error');
         }
 
         function mostrarMovimientos(movimientos) {
-            const container = document.getElementById('movimientos-container');
-            const list = document.getElementById('movimientos-list');
-            
-            if (movimientos && movimientos.length > 0) {
-                container.style.display = 'block';
-                list.innerHTML = '';
-                movimientos.forEach(mov => {
-                    const item = document.createElement('div');
-                    item.className = 'mov-item';
-                    item.textContent = mov;
-                    item.onclick = () => {
-                        ejecutarMovimiento(mov.replace(' - ', '-'));
-                    };
-                    list.appendChild(item);
-                });
-            } else {
-                container.style.display = 'none';
-            }
+            // Ya no se usa - ahora se usan comandos directamente
         }
 
         async function nuevoJuego() {
