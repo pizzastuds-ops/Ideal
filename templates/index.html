@@ -1022,9 +1022,32 @@
             decoracionesListaDiv.innerHTML = '<ul><li>Decoración 1</li><li>Decoración 2</li></ul>'; // Ejemplo
         }
 
+        // Verificar sesión activa al cargar
+        async function verificarSesionActiva() {
+            try {
+                const response = await fetch('/sesion_activa');
+                const data = await response.json();
+                
+                if (data.activa) {
+                    jugadorActual.nombre = data.nombre;
+                    jugadorActual.elo = data.elo;
+                    document.getElementById('nombre-jugador').value = data.nombre;
+                    document.getElementById('player-elo').textContent = data.elo;
+                    nombreStatus.textContent = '✓ Sesión recuperada';
+                    nombreStatus.style.color = '#33ff33';
+                    nuevoJuegoBtn.disabled = false;
+                    addLog(`Sesión recuperada: ${data.nombre} | ELO: ${data.elo} | Victorias: ${data.victorias}`);
+                } else {
+                    addLog('Por favor, introduce tu nombre de operador para comenzar.');
+                }
+            } catch (error) {
+                addLog('Error al verificar sesión.');
+            }
+        }
+
         // Inicialización
         addLog('Sistema de combate Choque de Centinelas cargado.');
-        addLog('Por favor, introduce tu nombre de operador para comenzar.');
+        verificarSesionActiva();
         nuevoJuegoBtn.disabled = true; // Deshabilitar hasta que se ingrese un nombre válido
         cargarRanking();
         // cargarSalasDisponibles(); // Llamar al cargar para mostrar salas iniciales si es necesario

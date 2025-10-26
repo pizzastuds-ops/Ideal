@@ -6,6 +6,9 @@ from replit import db
 
 app = Flask(__name__)
 app.secret_key = secrets.token_hex(16)
+app.config['PERMANENT_SESSION_LIFETIME'] = 2592000  # 30 días
+app.config['SESSION_COOKIE_SECURE'] = False
+app.config['SESSION_COOKIE_HTTPONLY'] = True
 
 # Sistema extendido de bugs de código (50+ problemas)
 BUG_PROBLEMS = [
@@ -295,6 +298,20 @@ def qr_code():
     repl_url = request.url_root
     return render_template('qr.html', url=repl_url)
 
+@app.route('/sesion_activa', methods=['GET'])
+def sesion_activa():
+    nombre = session.get('player_name')
+    if nombre:
+        perfiles = db.get('perfiles', {})
+        if nombre in perfiles:
+            return jsonify({
+                'activa': True,
+                'nombre': nombre,
+                'elo': session.get('player_elo', 0),
+                'victorias': session.get('victorias', 0)
+            })
+    return jsonify({'activa': False})
+
 @app.route('/verificar_nombre', methods=['POST'])
 def verificar_nombre():
     data = request.json
@@ -324,6 +341,7 @@ def nuevo_juego():
     if nombre in perfiles:
         # Jugador existente - cargar datos
         perfil = perfiles[nombre]
+        session.permanent = True
         session['player_name'] = nombre
         session['player_elo'] = perfil.get('elo', 0)
         session['victorias'] = perfil.get('victorias', 0)
