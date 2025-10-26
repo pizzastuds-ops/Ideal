@@ -429,7 +429,28 @@
     </style>
 </head>
 <body>
-    <div id="bug-overlay" class="bug-overlay">
+    <div id="multi-modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:#000; border:3px solid #33ff33; padding:20px; z-index:1000; max-width:500px;">
+        <h2 style="color:#33ff33;">MULTIJUGADOR</h2>
+        <button onclick="crearSala()">Crear Sala</button>
+        <input type="text" id="sala-id-input" placeholder="ID de Sala">
+        <button onclick="unirseSala()">Unirse</button>
+        <div id="salas-disponibles"></div>
+        <button onclick="cerrarModal('multi-modal')">Cerrar</button>
+    </div>
+
+    <div id="mini-modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:#000; border:3px solid #33ff33; padding:20px; z-index:1000; max-width:500px;">
+        <h2 style="color:#33ff33;">MINIJUEGOS</h2>
+        <div id="minijuegos-lista"></div>
+        <button onclick="cerrarModal('mini-modal')">Cerrar</button>
+    </div>
+
+    <div id="perfil-modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:#000; border:3px solid #33ff33; padding:20px; z-index:1000; max-width:500px;">
+        <h2 style="color:#33ff33;">PERFIL Y DECORACIONES</h2>
+        <div id="decoraciones-lista"></div>
+        <button onclick="cerrarModal('perfil-modal')">Cerrar</button>
+    </div>
+
+    <div class="bug-overlay" id="bug-overlay">
         <div class="code-container">
             <h2>⚠️ ERROR EN EL SISTEMA ⚠️</h2>
             <div class="error-message">
@@ -463,6 +484,9 @@
             <input type="range" id="elo" min="0" max="1000" value="100" step="100">
             <span id="elo-value">100</span>
             <button id="nuevo-juego-btn" onclick="nuevoJuego()">▶ INICIAR</button>
+            <button onclick="abrirModal('perfil-modal')">PERFIL</button>
+            <button onclick="abrirModal('mini-modal')">MINIJUEGOS</button>
+            <button onclick="abrirModal('multi-modal')">MULTIJUGADOR</button>
         </div>
 
         <div class="main-content">
@@ -606,7 +630,7 @@
                         body: JSON.stringify({nombre: nombre})
                     });
                     const data = await response.json();
-                    
+
                     if (data.disponible) {
                         nombreStatus.textContent = '✓ Disponible';
                         nombreStatus.style.color = '#33ff33';
@@ -960,11 +984,59 @@
             }, 1500);
         }
 
+        function abrirModal(modalId) {
+            document.getElementById(modalId).style.display = 'block';
+        }
+
+        function cerrarModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // Funciones Placeholder para las nuevas funcionalidades
+        function crearSala() {
+            addLog("Creando sala multijugador...", "bot");
+            // Lógica para crear sala
+        }
+
+        function unirseSala() {
+            const salaId = document.getElementById('sala-id-input').value.trim();
+            if (salaId) {
+                addLog(`Uniendo a la sala ${salaId}...`, "bot");
+                // Lógica para unirse a sala
+            } else {
+                addLog("Por favor, ingresa un ID de sala.", "error");
+            }
+        }
+
+        function cargarSalasDisponibles() {
+            addLog("Cargando salas disponibles...", "bot");
+            // Lógica para obtener y mostrar salas
+            const salasDisponiblesDiv = document.getElementById('salas-disponibles');
+            salasDisponiblesDiv.innerHTML = '<li>Sala 1</li><li>Sala 2</li>'; // Ejemplo
+        }
+
+        function cargarMinijuegos() {
+            addLog("Cargando minijuegos...", "bot");
+            // Lógica para obtener y mostrar minijuegos
+            const minijuegosListaDiv = document.getElementById('minijuegos-lista');
+            minijuegosListaDiv.innerHTML = '<ul><li>Minijuego 1</li><li>Minijuego 2</li></ul>'; // Ejemplo
+        }
+
+        function cargarDecoracionesPerfil() {
+            addLog("Cargando decoraciones de perfil...", "bot");
+            // Lógica para obtener y mostrar decoraciones
+            const decoracionesListaDiv = document.getElementById('decoraciones-lista');
+            decoracionesListaDiv.innerHTML = '<ul><li>Decoración 1</li><li>Decoración 2</li></ul>'; // Ejemplo
+        }
+
         // Inicialización
         addLog('Sistema de combate Choque de Centinelas cargado.');
         addLog('Por favor, introduce tu nombre de operador para comenzar.');
         nuevoJuegoBtn.disabled = true; // Deshabilitar hasta que se ingrese un nombre válido
         cargarRanking();
+        // cargarSalasDisponibles(); // Llamar al cargar para mostrar salas iniciales si es necesario
+        // cargarMinijuegos();
+        // cargarDecoracionesPerfil();
     </script>
 </body>
 </html>

@@ -7,9 +7,62 @@ from replit import db
 app = Flask(__name__)
 app.secret_key = secrets.token_hex(16)
 
+# Sistema extendido de bugs de código (50+ problemas)
+BUG_PROBLEMS = [
+    {'desc': 'Variable no definida', 'code': ['def suma(a, b):', '    resultado = a + b', '    print(resutado)', '    return resultado'], 'errorLine': 2, 'answer': 'print(resultado)'},
+    {'desc': 'Paréntesis faltante', 'code': ['for i in range(10):', '    if i % 2 == 0:', '        print(i', '    else:', '        print("impar")'], 'errorLine': 2, 'answer': 'print(i)'},
+    {'desc': 'Indentación incorrecta', 'code': ['def saludar(nombre):', 'print("Hola " + nombre)', '    return True'], 'errorLine': 1, 'answer': '    print("Hola " + nombre)'},
+    {'desc': 'Dos puntos faltantes', 'code': ['x = 5', 'if x > 3', '    print("Mayor")'], 'errorLine': 1, 'answer': 'if x > 3:'},
+    {'desc': 'Comillas sin cerrar', 'code': ['mensaje = "Hola mundo', 'print(mensaje)'], 'errorLine': 0, 'answer': 'mensaje = "Hola mundo"'},
+    {'desc': 'Índice fuera de rango', 'code': ['lista = [1, 2, 3]', 'print(lista[5])'], 'errorLine': 1, 'answer': 'print(lista[2])'},
+    {'desc': 'División por cero', 'code': ['x = 10', 'y = 0', 'resultado = x / y'], 'errorLine': 2, 'answer': 'resultado = x / 1'},
+    {'desc': 'Tipo incorrecto', 'code': ['num = "5"', 'resultado = num + 10'], 'errorLine': 1, 'answer': 'resultado = int(num) + 10'},
+    {'desc': 'Import mal escrito', 'code': ['import ramdom', 'x = ramdom.randint(1, 10)'], 'errorLine': 0, 'answer': 'import random'},
+    {'desc': 'Función sin return', 'code': ['def multiplicar(a, b):', '    resultado = a * b'], 'errorLine': 1, 'answer': '    return resultado'},
+    {'desc': 'Llave faltante', 'code': ['diccionario = {"clave": "valor"', 'print(diccionario)'], 'errorLine': 0, 'answer': 'diccionario = {"clave": "valor"}'},
+    {'desc': 'Comparación con =', 'code': ['if x = 5:', '    print("Es 5")'], 'errorLine': 0, 'answer': 'if x == 5:'},
+    {'desc': 'Nombre reservado', 'code': ['list = [1, 2, 3]', 'list.append(4)'], 'errorLine': 0, 'answer': 'my_list = [1, 2, 3]'},
+    {'desc': 'Coma faltante', 'code': ['tupla = (1, 2 3, 4)'], 'errorLine': 0, 'answer': 'tupla = (1, 2, 3, 4)'},
+    {'desc': 'Else sin if', 'code': ['x = 5', 'else:', '    print("No")'], 'errorLine': 1, 'answer': 'if x > 0:\n    print("Si")\nelse:'},
+] + [
+    {'desc': f'Error sintáctico {i}', 'code': [f'var{i} = [{i}, {i+1}', f'print(var{i})'], 'errorLine': 0, 'answer': f'var{i} = [{i}, {i+1}]'} for i in range(15, 55)
+]
+
 # Inicializar la lista de nombres en Replit DB si no existe
 if 'nombres_registrados' not in db:
     db['nombres_registrados'] = []
+
+if 'perfiles' not in db:
+    db['perfiles'] = {}
+
+if 'salas' not in db:
+    db['salas'] = {}
+
+if 'partidas_activas' not in db:
+    db['partidas_activas'] = {}
+
+# Minijuegos disponibles (requieren 5 victorias)
+MINIJUEGOS = {
+    'reflejos': {'nombre': 'Test de Reflejos', 'desc': 'Presiona cuando veas la señal'},
+    'memoria': {'nombre': 'Memoria de Código', 'desc': 'Memoriza el patrón'},
+    'velocidad': {'nombre': 'Escritura Veloz', 'desc': 'Escribe el código rápido'},
+    'puzzle': {'nombre': 'Puzzle Lógico', 'desc': 'Resuelve el puzzle'},
+    'carrera': {'nombre': 'Carrera de Bugs', 'desc': 'Encuentra bugs rápido'},
+    'trivial': {'nombre': 'Trivia de Python', 'desc': 'Responde preguntas'}
+}
+
+# Decoraciones disponibles (costo en ELO)
+DECORACIONES = {
+    'marco_basico': {'costo': 0, 'nombre': '[ ]', 'desc': 'Marco básico'},
+    'marco_oro': {'costo': 50, 'nombre': '⟦ ⟧', 'desc': 'Marco dorado'},
+    'marco_diamante': {'costo': 100, 'nombre': '◆ ◆', 'desc': 'Marco diamante'},
+    'titulo_novato': {'costo': 0, 'nombre': '[NOVATO]', 'desc': 'Título novato'},
+    'titulo_elite': {'costo': 75, 'nombre': '[ELITE]', 'desc': 'Título elite'},
+    'titulo_leyenda': {'costo': 150, 'nombre': '[LEYENDA]', 'desc': 'Título leyenda'},
+    'avatar_1': {'costo': 25, 'nombre': '⚔️', 'desc': 'Avatar espada'},
+    'avatar_2': {'costo': 50, 'nombre': '🛡️', 'desc': 'Avatar escudo'},
+    'avatar_3': {'costo': 100, 'nombre': '👑', 'desc': 'Avatar corona'}
+}
 
 # --- CONSTANTES ---
 COLUMNAS = {'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4}
@@ -268,6 +321,7 @@ def nuevo_juego():
         db['nombres_registrados'] = nombres_registrados
         session['player_name'] = nombre
         session['player_elo'] = 0  # ELO inicial 0
+        session['victorias'] = 0
     else:
         # Jugador ya existe, usar su nombre registrado
         nombre = session['player_name']
@@ -430,6 +484,7 @@ def mover():
             ganancia_elo = 5
         
         session['player_elo'] = player_elo + ganancia_elo
+        session['victorias'] = session.get('victorias', 0) + 1
         
         return jsonify({
             'tablero': tablero,
@@ -480,6 +535,162 @@ def mover():
         'player_elo': session.get('player_elo', 0)
     })
 
+@app.route('/perfil', methods=['GET'])
+def obtener_perfil():
+    nombre = session.get('player_name')
+    if not nombre:
+        return jsonify({'error': 'No hay sesión activa'}), 400
+    
+    perfiles = db.get('perfiles', {})
+    perfil = perfiles.get(nombre, {
+        'decoraciones': ['marco_basico', 'titulo_novato'],
+        'decoracion_activa': {'marco': 'marco_basico', 'titulo': 'titulo_novato', 'avatar': None}
+    })
+    
+    return jsonify({
+        'perfil': perfil,
+        'elo': session.get('player_elo', 0),
+        'decoraciones_disponibles': DECORACIONES
+    })
+
+@app.route('/comprar_decoracion', methods=['POST'])
+def comprar_decoracion():
+    data = request.json
+    decoracion_id = data.get('decoracion_id')
+    nombre = session.get('player_name')
+    
+    if not nombre:
+        return jsonify({'error': 'No hay sesión activa'}), 400
+    
+    if decoracion_id not in DECORACIONES:
+        return jsonify({'error': 'Decoración inválida'}), 400
+    
+    perfiles = db.get('perfiles', {})
+    perfil = perfiles.get(nombre, {
+        'decoraciones': ['marco_basico', 'titulo_novato'],
+        'decoracion_activa': {'marco': 'marco_basico', 'titulo': 'titulo_novato', 'avatar': None}
+    })
+    
+    if decoracion_id in perfil['decoraciones']:
+        return jsonify({'error': 'Ya tienes esta decoración'}), 400
+    
+    costo = DECORACIONES[decoracion_id]['costo']
+    elo_actual = session.get('player_elo', 0)
+    
+    if elo_actual < costo:
+        return jsonify({'error': f'Necesitas {costo} ELO (tienes {elo_actual})'}), 400
+    
+    session['player_elo'] = elo_actual - costo
+    perfil['decoraciones'].append(decoracion_id)
+    perfiles[nombre] = perfil
+    db['perfiles'] = perfiles
+    
+    return jsonify({'success': True, 'elo_restante': session['player_elo']})
+
+@app.route('/equipar_decoracion', methods=['POST'])
+def equipar_decoracion():
+    data = request.json
+    decoracion_id = data.get('decoracion_id')
+    tipo = data.get('tipo')  # 'marco', 'titulo', 'avatar'
+    nombre = session.get('player_name')
+    
+    if not nombre:
+        return jsonify({'error': 'No hay sesión activa'}), 400
+    
+    perfiles = db.get('perfiles', {})
+    perfil = perfiles.get(nombre, {
+        'decoraciones': ['marco_basico', 'titulo_novato'],
+        'decoracion_activa': {'marco': 'marco_basico', 'titulo': 'titulo_novato', 'avatar': None}
+    })
+    
+    if decoracion_id not in perfil['decoraciones']:
+        return jsonify({'error': 'No tienes esta decoración'}), 400
+    
+    perfil['decoracion_activa'][tipo] = decoracion_id
+    perfiles[nombre] = perfil
+    db['perfiles'] = perfiles
+    
+    return jsonify({'success': True})
+
+@app.route('/crear_sala', methods=['POST'])
+def crear_sala():
+    nombre = session.get('player_name')
+    victorias = session.get('victorias', 0)
+    
+    if not nombre:
+        return jsonify({'error': 'No hay sesión activa'}), 400
+    
+    if victorias < 1:
+        return jsonify({'error': 'Necesitas al menos 1 victoria para jugar multijugador'}), 400
+    
+    sala_id = secrets.token_hex(4)
+    salas = db.get('salas', {})
+    
+    salas[sala_id] = {
+        'host': nombre,
+        'jugadores': [nombre],
+        'estado': 'esperando',
+        'max_jugadores': 2,
+        'tiempo_turno': 10,
+        'obstaculos_activos': True
+    }
+    
+    db['salas'] = salas
+    session['sala_actual'] = sala_id
+    
+    return jsonify({'sala_id': sala_id, 'success': True})
+
+@app.route('/unirse_sala', methods=['POST'])
+def unirse_sala():
+    data = request.json
+    sala_id = data.get('sala_id')
+    nombre = session.get('player_name')
+    victorias = session.get('victorias', 0)
+    
+    if not nombre:
+        return jsonify({'error': 'No hay sesión activa'}), 400
+    
+    if victorias < 1:
+        return jsonify({'error': 'Necesitas al menos 1 victoria'}), 400
+    
+    salas = db.get('salas', {})
+    
+    if sala_id not in salas:
+        return jsonify({'error': 'Sala no encontrada'}), 400
+    
+    sala = salas[sala_id]
+    
+    if len(sala['jugadores']) >= sala['max_jugadores']:
+        return jsonify({'error': 'Sala llena'}), 400
+    
+    if nombre not in sala['jugadores']:
+        sala['jugadores'].append(nombre)
+    
+    if len(sala['jugadores']) == sala['max_jugadores']:
+        sala['estado'] = 'en_juego'
+    
+    salas[sala_id] = sala
+    db['salas'] = salas
+    session['sala_actual'] = sala_id
+    
+    return jsonify({'success': True, 'sala': sala})
+
+@app.route('/estado_sala/<sala_id>', methods=['GET'])
+def estado_sala(sala_id):
+    salas = db.get('salas', {})
+    
+    if sala_id not in salas:
+        return jsonify({'error': 'Sala no encontrada'}), 400
+    
+    return jsonify({'sala': salas[sala_id]})
+
+@app.route('/listar_salas', methods=['GET'])
+def listar_salas():
+    salas = db.get('salas', {})
+    salas_disponibles = {k: v for k, v in salas.items() if v['estado'] == 'esperando'}
+    
+    return jsonify({'salas': salas_disponibles})
+
 @app.route('/ranking', methods=['GET'])
 def obtener_ranking():
     # Simulación de ranking - en producción usarías una base de datos
@@ -488,7 +699,7 @@ def obtener_ranking():
     
     rankings = session.get('rankings', {})
     nombre_actual = session.get('player_name', 'Jugador')
-    elo_actual = session.get('player_elo', 1000)
+    elo_actual = session.get('player_elo', 0)
     
     # Actualizar el ranking del jugador actual
     if nombre_actual:
@@ -504,6 +715,47 @@ def obtener_ranking():
         'player_name': nombre_actual,
         'player_elo': elo_actual
     })
+
+@app.route('/acceso_minijuegos', methods=['GET'])
+def acceso_minijuegos():
+    victorias = session.get('victorias', 0)
+    return jsonify({
+        'acceso': victorias >= 5,
+        'victorias': victorias,
+        'minijuegos': MINIJUEGOS if victorias >= 5 else {}
+    })
+
+@app.route('/jugar_minijuego', methods=['POST'])
+def jugar_minijuego():
+    data = request.json
+    minijuego_id = data.get('minijuego_id')
+    victorias = session.get('victorias', 0)
+    
+    if victorias < 5:
+        return jsonify({'error': 'Necesitas 5 victorias'}), 400
+    
+    if minijuego_id not in MINIJUEGOS:
+        return jsonify({'error': 'Minijuego inválido'}), 400
+    
+    # Generar desafío según el minijuego
+    desafio = {}
+    if minijuego_id == 'reflejos':
+        desafio = {'tipo': 'click', 'tiempo_limite': 3}
+    elif minijuego_id == 'memoria':
+        desafio = {'patron': [random.randint(0, 9) for _ in range(6)]}
+    elif minijuego_id == 'velocidad':
+        desafio = {'codigo': 'print("Hello World")', 'tiempo_limite': 5}
+    elif minijuego_id == 'carrera':
+        bugs_aleatorios = random.sample(BUG_PROBLEMS[:15], 3)
+        desafio = {'bugs': bugs_aleatorios, 'tiempo_limite': 30}
+    elif minijuego_id == 'trivial':
+        preguntas = [
+            {'pregunta': '¿Qué es PEP 8?', 'respuesta': 'Guía de estilo'},
+            {'pregunta': '¿Qué hace len()?', 'respuesta': 'Retorna longitud'}
+        ]
+        desafio = {'pregunta': random.choice(preguntas)}
+    
+    return jsonify({'desafio': desafio, 'minijuego': MINIJUEGOS[minijuego_id]})
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
