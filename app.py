@@ -394,7 +394,7 @@ def mover():
     if comando.lower().startswith('s.r.'):
         partes_rapido = comando.lower().split()
         if len(partes_rapido) >= 2:
-            dir_rapida = partes_rapido[1].replace('+', '')
+            dir_rapida = partes_rapido[1].replace('+', '').strip()
             if dir_rapida in ['up', 'down', 'left', 'right']:
                 direccion = dir_rapida
             else:
@@ -418,7 +418,7 @@ def mover():
                 'log': f'ERROR: Usa "set move R > down/up/left/right" o "S.r. +up"'
             }), 400
         
-        direccion = partes[4]
+        direccion = partes[4].replace('+', '').strip()
     
     if direccion not in ['down', 'up', 'left', 'right']:
         return jsonify({
@@ -446,9 +446,9 @@ def mover():
         r, c = ficha_pos
         # Calcular destino según dirección
         if direccion == 'down':
-            nuevo_r, nuevo_c = r - 1, c
-        elif direccion == 'up':
             nuevo_r, nuevo_c = r + 1, c
+        elif direccion == 'up':
+            nuevo_r, nuevo_c = r - 1, c
         elif direccion == 'left':
             nuevo_r, nuevo_c = r, c - 1
         else:  # right
