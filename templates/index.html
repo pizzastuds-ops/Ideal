@@ -829,11 +829,11 @@
 
                 document.getElementById('log-content').innerHTML = '';
                 addLog(`► INICIANDO SESIÓN: ${nombreJugador}`);
-                
+
                 if (data.player_elo !== undefined) {
                     jugadorActual.elo = data.player_elo;
                 }
-                
+
                 addLog(`► ELO ACTUAL: ${jugadorActual.elo} | VICTORIAS: ${data.victorias || 0}`);
                 addLog(`► RIVAL: BOT ${eloBot}`);
 
@@ -878,7 +878,7 @@
                 const response = await fetch('/mover', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({movimiento: direccion})
+                    body: JSON.stringify({movimiento:direccion})
                 });
 
                 const data = await response.json();
@@ -951,13 +951,10 @@
         function reiniciarAutomaticamente() {
             addLog('Reiniciando partida...', 'capture');
             setTimeout(() => {
-                const eloInput = document.getElementById('elo');
-                eloInput.disabled = false;
                 document.getElementById('log-content').innerHTML = '';
                 document.getElementById('game-over').style.display = 'none';
                 addLog(`Sesión activa: ${jugadorActual.nombre} | ELO: ${jugadorActual.elo}`);
                 addLog('Listo para nueva partida.');
-                nuevoJuegoBtn.disabled = false;
                 cargarRanking();
             }, 1500);
         }
@@ -1012,7 +1009,7 @@
             try {
                 const response = await fetch('/sesion_activa');
                 const data = await response.json();
-                
+
                 if (data.activa) {
                     jugadorActual.nombre = data.nombre;
                     jugadorActual.elo = data.elo;

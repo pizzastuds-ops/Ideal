@@ -3,6 +3,7 @@ from flask import Flask, render_template, request, jsonify, session
 import random
 import secrets
 from replit import db
+import hashlib
 
 app = Flask(__name__)
 app.secret_key = secrets.token_hex(16)
@@ -323,49 +324,122 @@ def verificar_nombre():
     if len(nombre) > 20:
         return jsonify({'disponible': False, 'mensaje': 'Máximo 20 caracteres'})
     
-    nombres_registrados = db.get('nombres_registrados', [])
-    if nombre.lower() in [n.lower() for n in nombres_registrados]:
+    perfiles = db.get('perfiles', {})
+    if nombre.lower() in [n.lower() for n in perfiles.keys()]:
         return jsonify({'disponible': False, 'mensaje': 'Nombre ya registrado'})
     
     return jsonify({'disponible': True})
+
+@app.route('/registrar', methods=['POST'])
+def registrar():
+    data = request.json
+    nombre = data.get('nombre', '').strip()
+    password = data.get('password', '')
+    
+    if not nombre or len(nombre) < 3:
+        return jsonify({'error': 'El nombre debe tener al menos 3 caracteres'}), 400
+    
+    if len(nombre) > 20:
+        return jsonify({'error': 'El nombre no puede exceder 20 caracteres'}), 400
+    
+    if not password or len(password) < 6:
+        return jsonify({'error': 'La contraseña debe tener al menos 6 caracteres'}), 400
+    
+    perfiles = db.get('perfiles', {})
+    
+    if nombre.lower() in [n.lower() for n in perfiles.keys()]:
+        return jsonify({'error': 'El nombre de usuario ya existe'}), 400
+    
+    # Hash de la contraseña
+    password_hash = hashlib.sha256(password.encode()).hexdigest()
+    
+    # Crear perfil
+    perfiles[nombre] = {
+        'password_hash': password_hash,
+        'elo': 0,
+        'victorias': 0,
+        'decoraciones': ['marco_basico', 'titulo_novato'],
+        'decoracion_activa': {'marco': 'marco_basico', 'titulo': 'titulo_novato', 'avatar': None}
+    }
+    db['perfiles'] = perfiles
+    
+    # Iniciar sesión automáticamente
+    session.permanent = True
+    session['player_name'] = nombre
+    session['player_elo'] = 0
+    session['victorias'] = 0
+    
+    return jsonify({
+        'success': True,
+        'nombre': nombre,
+        'elo': 0,
+        'victorias': 0
+    })
+
+@app.route('/iniciar_sesion', methods=['POST'])
+def iniciar_sesion():
+    data = request.json
+    nombre = data.get('nombre', '').strip()
+    password = data.get('password', '')
+    
+    if not nombre or not password:
+        return jsonify({'error': 'Nombre y contraseña son requeridos'}), 400
+    
+    perfiles = db.get('perfiles', {})
+    
+    # Buscar el perfil (case-insensitive)
+    perfil_encontrado = None
+    nombre_real = None
+    for n, p in perfiles.items():
+        if n.lower() == nombre.lower():
+            perfil_encontrado = p
+            nombre_real = n
+            break
+    
+    if not perfil_encontrado:
+        return jsonify({'error': 'Usuario no encontrado'}), 401
+    
+    # Verificar contraseña
+    password_hash = hashlib.sha256(password.encode()).hexdigest()
+    if perfil_encontrado.get('password_hash') != password_hash:
+        return jsonify({'error': 'Contraseña incorrecta'}), 401
+    
+    # Iniciar sesión
+    session.permanent = True
+    session['player_name'] = nombre_real
+    session['player_elo'] = perfil_encontrado.get('elo', 0)
+    session['victorias'] = perfil_encontrado.get('victorias', 0)
+    
+    return jsonify({
+        'success': True,
+        'nombre': nombre_real,
+        'elo': perfil_encontrado.get('elo', 0),
+        'victorias': perfil_encontrado.get('victorias', 0)
+    })
+
+@app.route('/cerrar_sesion', methods=['POST'])
+def cerrar_sesion():
+    session.clear()
+    return jsonify({'success': True})
 
 @app.route('/nuevo_juego', methods=['POST'])
 def nuevo_juego():
     data = request.json
     elo = int(data.get('elo', 100))
-    nombre = data.get('nombre', 'Jugador').strip()
     
-    # Cargar o crear perfil de jugador
+    # Verificar que el usuario esté autenticado
+    nombre = session.get('player_name')
+    if not nombre:
+        return jsonify({'error': 'Debes iniciar sesión primero'}), 401
+    
+    # Cargar perfil del jugador
     perfiles = db.get('perfiles', {})
+    if nombre not in perfiles:
+        return jsonify({'error': 'Perfil no encontrado'}), 404
     
-    if nombre in perfiles:
-        # Jugador existente - cargar datos
-        perfil = perfiles[nombre]
-        session.permanent = True
-        session['player_name'] = nombre
-        session['player_elo'] = perfil.get('elo', 0)
-        session['victorias'] = perfil.get('victorias', 0)
-    else:
-        # Nuevo jugador - crear perfil
-        nombres_registrados = db.get('nombres_registrados', [])
-        if nombre.lower() in [n.lower() for n in nombres_registrados]:
-            return jsonify({'error': 'Nombre ya registrado'}), 400
-        
-        nombres_registrados.append(nombre)
-        db['nombres_registrados'] = nombres_registrados
-        
-        # Crear perfil inicial
-        perfiles[nombre] = {
-            'elo': 0,
-            'victorias': 0,
-            'decoraciones': ['marco_basico', 'titulo_novato'],
-            'decoracion_activa': {'marco': 'marco_basico', 'titulo': 'titulo_novato', 'avatar': None}
-        }
-        db['perfiles'] = perfiles
-        
-        session['player_name'] = nombre
-        session['player_elo'] = 0
-        session['victorias'] = 0
+    perfil = perfiles[nombre]
+    session['player_elo'] = perfil.get('elo', 0)
+    session['victorias'] = perfil.get('victorias', 0)
     
     # No permitir booster si el jugador tiene ELO alto
     if session.get('player_elo', 0) >= 100 and elo >= 500:
