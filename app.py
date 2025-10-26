@@ -31,11 +31,16 @@ def es_movimiento_valido(ficha, origen, destino, tablero):
     if tablero[destino[0]][destino[1]] == ficha: return False
     
     if ficha == 'R':
+        # VALIDACIÓN: NO puede moverse verticalmente
+        if dx == 0 and dy > 0:
+            return False
+        
         if destino[0] > origen[0]: return False
         if dy == 0 and dx == 1: return True
         if dy == 1 and dx == 1 and destino[0] < origen[0]: return True
         return False
     elif ficha == 'V':
+        # Verde solo horizontal
         if dy == 0 and dx == 1: return True
         return False
     
@@ -114,11 +119,21 @@ def evaluar_posicion(tablero, estado_juego, elo):
 
 def jugar_turno_bot(tablero, estado_juego, elo):
     movimientos_realizados = []
+    logs = []
     
-    for i in range(2):
+    # Determinar movimientos disponibles (2 normales + 2 opcionales si tiene núcleo)
+    movimientos_disponibles = 2
+    if estado_juego['V']['doble_mov']:
+        movimientos_disponibles = 4
+        logs.append("BOT tiene 4 movimientos disponibles (2 normales + 2 del Núcleo)")
+    else:
+        logs.append("BOT tiene 2 movimientos disponibles")
+    
+    for i in range(movimientos_disponibles):
         fichas_vivas = encontrar_fichas(tablero, 'V')
         
         if not fichas_vivas:
+            logs.append("BOT: No quedan fichas verdes")
             break
             
         movimientos_posibles = []
@@ -128,14 +143,13 @@ def jugar_turno_bot(tablero, estado_juego, elo):
                 movimientos_posibles.append((origen, destino))
         
         if not movimientos_posibles:
+            logs.append(f"BOT: No hay movimientos legales en turno {i+1}")
             break
         
         # Selección de movimiento según ELO
         if elo < 100:
-            # Bot muy débil: aleatorio puro
             mejor_mov = random.choice(movimientos_posibles)
         elif elo < 300:
-            # Bot medio: prefiere capturas
             mejor_score = -999999
             mejor_mov = movimientos_posibles[0]
             
@@ -153,12 +167,10 @@ def jugar_turno_bot(tablero, estado_juego, elo):
                     mejor_score = score
                     mejor_mov = (origen, destino)
         else:
-            # Bot fuerte: evalúa posiciones
             mejor_score = -999999
             mejor_mov = movimientos_posibles[0]
             
             for origen, destino in movimientos_posibles:
-                # Simular movimiento
                 tablero_temp = [fila[:] for fila in tablero]
                 estado_temp = {
                     'V': {'capturas': estado_juego['V']['capturas'], 'doble_mov': False},
@@ -188,20 +200,31 @@ def jugar_turno_bot(tablero, estado_juego, elo):
         ficha = tablero[origen[0]][origen[1]]
         target = tablero[destino[0]][destino[1]]
         
+        origen_not = a_notacion(origen)
+        destino_not = a_notacion(destino)
+        
         if target == 'N':
             estado_juego['V']['doble_mov'] = True
+            logs.append(f"BOT: {origen_not} → {destino_not} | ¡CAPTURA NÚCLEO! +2 movimientos extra opcionales")
         elif target == 'R':
             estado_juego['V']['capturas'] += 1
+            logs.append(f"BOT: {origen_not} → {destino_not} | ¡ELIMINA CENTINELA ROJO! Total eliminados: {estado_juego['V']['capturas']}")
+        else:
+            logs.append(f"BOT: {origen_not} → {destino_not}")
             
         tablero[destino[0]][destino[1]] = ficha
         tablero[origen[0]][origen[1]] = '-'
         
         movimientos_realizados.append({
-            'origen': a_notacion(origen),
-            'destino': a_notacion(destino)
+            'origen': origen_not,
+            'destino': destino_not,
+            'log': logs[-1]
         })
     
-    return movimientos_realizados
+    # Consumir el bonus del núcleo después de usarlo
+    estado_juego['V']['doble_mov'] = False
+    
+    return movimientos_realizados, logs
 
 @app.route('/')
 def index():
@@ -223,7 +246,7 @@ def nuevo_juego():
     session['winner'] = None
     
     # Bot juega primero
-    movimientos = jugar_turno_bot(session['tablero'], session['estado_juego'], session['elo'])
+    movimientos, logs = jugar_turno_bot(session['tablero'], session['estado_juego'], session['elo'])
     session['turno'] = 'R'
     
     return jsonify({
@@ -231,6 +254,7 @@ def nuevo_juego():
         'estado': session['estado_juego'],
         'turno': session['turno'],
         'movimientos_bot': movimientos,
+        'logs': logs,
         'game_over': False
     })
 
@@ -250,21 +274,45 @@ def mover():
     estado_juego = session['estado_juego']
     
     if not origen_coords or not destino_coords:
-        return jsonify({'error': 'Coordenadas inválidas'}), 400
+        return jsonify({
+            'error': 'Coordenadas inválidas',
+            'log': f'ERROR: Coordenadas inválidas "{origen_not} {destino_not}". Usa formato A1-E5'
+        }), 400
     
     if tablero[origen_coords[0]][origen_coords[1]] != 'R':
-        return jsonify({'error': 'No hay ficha roja en el origen'}), 400
+        return jsonify({
+            'error': 'No hay ficha roja en el origen',
+            'log': f'ERROR: La casilla {origen_not} no contiene tu ficha (R)'
+        }), 400
+    
+    # Validación especial para movimiento vertical
+    dx = abs(origen_coords[1] - destino_coords[1])
+    dy = abs(origen_coords[0] - destino_coords[0])
+    
+    if dx == 0 and dy > 0:
+        return jsonify({
+            'error': 'Movimiento vertical no permitido',
+            'log': f'ERROR: {origen_not} → {destino_not} | ¡NO PUEDES MOVERTE VERTICALMENTE! Solo horizontal o diagonal hacia abajo.'
+        }), 400
     
     if not es_movimiento_valido('R', origen_coords, destino_coords, tablero):
-        return jsonify({'error': 'Movimiento ilegal'}), 400
+        return jsonify({
+            'error': 'Movimiento ilegal',
+            'log': f'ERROR: {origen_not} → {destino_not} | Movimiento ilegal. Rojo solo puede: Horizontal o Diagonal ABAJO'
+        }), 400
     
     # Ejecutar movimiento del jugador
     target = tablero[destino_coords[0]][destino_coords[1]]
+    log_jugador = ""
     
     if target == 'N':
         estado_juego['R']['doble_mov'] = True
+        log_jugador = f'JUGADOR: {origen_not} → {destino_not} | ¡CAPTURA NÚCLEO! +2 movimientos extra opcionales'
     elif target == 'V':
         estado_juego['R']['capturas'] += 1
+        log_jugador = f'JUGADOR: {origen_not} → {destino_not} | ¡ELIMINA CENTINELA VERDE! Total eliminados: {estado_juego["R"]["capturas"]}'
+    else:
+        log_jugador = f'JUGADOR: {origen_not} → {destino_not}'
         
     tablero[destino_coords[0]][destino_coords[1]] = 'R'
     tablero[origen_coords[0]][origen_coords[1]] = '-'
@@ -272,39 +320,48 @@ def mover():
     session['tablero'] = tablero
     session['estado_juego'] = estado_juego
     
-    # Verificar victoria del jugador
-    if estado_juego['R']['capturas'] >= 2:
+    # Verificar victoria del jugador (todas las fichas verdes eliminadas)
+    fichas_verdes_restantes = len(encontrar_fichas(tablero, 'V'))
+    if fichas_verdes_restantes == 0:
         session['game_over'] = True
         session['winner'] = 'R'
         return jsonify({
             'tablero': tablero,
             'estado': estado_juego,
             'game_over': True,
-            'winner': 'R'
+            'winner': 'R',
+            'log': log_jugador,
+            'victory_log': '¡TODAS LAS FICHAS VERDES ELIMINADAS! ¡¡¡VICTORIA DEL JUGADOR!!!'
         })
     
     # Turno del bot
-    movimientos_bot = jugar_turno_bot(tablero, estado_juego, session['elo'])
+    movimientos_bot, logs_bot = jugar_turno_bot(tablero, estado_juego, session['elo'])
     session['tablero'] = tablero
     session['estado_juego'] = estado_juego
     
-    # Verificar victoria del bot
-    if estado_juego['V']['capturas'] >= 2:
+    # Verificar victoria del bot (todas las fichas rojas eliminadas)
+    fichas_rojas_restantes = len(encontrar_fichas(tablero, 'R'))
+    if fichas_rojas_restantes == 0:
         session['game_over'] = True
         session['winner'] = 'V'
         return jsonify({
             'tablero': tablero,
             'estado': estado_juego,
             'movimientos_bot': movimientos_bot,
+            'logs_bot': logs_bot,
             'game_over': True,
-            'winner': 'V'
+            'winner': 'V',
+            'log': log_jugador,
+            'victory_log': '¡TODAS LAS FICHAS ROJAS ELIMINADAS! ¡¡¡VICTORIA DEL BOT!!!'
         })
     
     return jsonify({
         'tablero': tablero,
         'estado': estado_juego,
         'movimientos_bot': movimientos_bot,
-        'game_over': False
+        'logs_bot': logs_bot,
+        'game_over': False,
+        'log': log_jugador
     })
 
 if __name__ == '__main__':

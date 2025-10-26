@@ -282,7 +282,9 @@
                 <div style="margin-top: 15px; padding: 10px; border: 1px solid #00ff00;">
                     <strong>INSTRUCCIONES:</strong><br>
                     • ROJO (R): Horizontal o Diagonal ABAJO<br>
-                    • Captura 2 Centinelas para GANAR<br>
+                    • ¡NO VERTICAL! = ERROR<br>
+                    • ELIMINA TODAS las fichas para GANAR<br>
+                    • Núcleo (N) da +2 movimientos OPCIONALES<br>
                     • Captura el NÚCLEO (N) = Movimiento EXTRA
                 </div>
             </div>
@@ -406,10 +408,11 @@
                 document.getElementById('log-content').innerHTML = '';
                 addLog('SISTEMA INICIADO. ELO BOT: ' + elo);
                 addLog('BOT VERDE COMIENZA LA PARTIDA...');
+                addLog('VICTORIA = ELIMINAR TODAS LAS FICHAS ENEMIGAS', 'capture');
                 
-                if (data.movimientos_bot) {
-                    data.movimientos_bot.forEach(mov => {
-                        addLog(`BOT: ${mov.origen} → ${mov.destino}`, 'bot');
+                if (data.logs) {
+                    data.logs.forEach(log => {
+                        addLog(log, 'bot');
                     });
                 }
                 
@@ -453,16 +456,22 @@
                 const data = await response.json();
                 
                 if (response.ok) {
-                    addLog(`JUGADOR: ${partes[0]} → ${partes[1]}`);
+                    if (data.log) {
+                        addLog(data.log);
+                    }
+                    
                     renderTablero(data.tablero);
                     actualizarEstado(data.estado);
                     
                     if (data.game_over) {
+                        if (data.victory_log) {
+                            addLog(data.victory_log, 'capture');
+                        }
                         gameActive = false;
                         mostrarGameOver(data.winner);
-                    } else if (data.movimientos_bot) {
-                        data.movimientos_bot.forEach(mov => {
-                            addLog(`BOT: ${mov.origen} → ${mov.destino}`, 'bot');
+                    } else if (data.logs_bot) {
+                        data.logs_bot.forEach(log => {
+                            addLog(log, 'bot');
                         });
                     }
                     
@@ -470,7 +479,11 @@
                     selectedCell = null;
                     
                 } else {
-                    addLog('ERROR: ' + data.error, 'error');
+                    if (data.log) {
+                        addLog(data.log, 'error');
+                    } else {
+                        addLog('ERROR: ' + data.error, 'error');
+                    }
                 }
                 
             } catch (error) {
