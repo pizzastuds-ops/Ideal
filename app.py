@@ -295,8 +295,13 @@ def index():
 
 @app.route('/qr')
 def qr_code():
-    # Obtener la URL del Repl
+    # Obtener la URL del Repl con HTTPS
     repl_url = request.url_root
+    # Asegurar que use HTTPS en producción
+    if repl_url.startswith('http://'):
+        repl_url = repl_url.replace('http://', 'https://')
+    # Remover trailing slash
+    repl_url = repl_url.rstrip('/')
     return render_template('qr.html', url=repl_url)
 
 @app.route('/sesion_activa', methods=['GET'])
