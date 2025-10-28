@@ -438,16 +438,43 @@
         <button onclick="cerrarModal('multi-modal')">Cerrar</button>
     </div>
 
-    <div id="mini-modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:#000; border:3px solid #33ff33; padding:20px; z-index:1000; max-width:500px;">
-        <h2 style="color:#33ff33;">MINIJUEGOS</h2>
-        <div id="minijuegos-lista"></div>
-        <button onclick="cerrarModal('mini-modal')">Cerrar</button>
+    <div id="creador-modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:#000; border:3px solid #33ff33; padding:20px; z-index:1000; max-width:700px; max-height:90vh; overflow-y:auto;">
+        <h2 style="color:#33ff33;">🛠️ MODO CREADOR DE MAPAS</h2>
+        <div style="margin:10px 0;">
+            <label style="color:#33ff33;">Nombre del Mapa:</label>
+            <input type="text" id="nombre-mapa" placeholder="Mi Mapa Épico" style="width:200px; padding:5px; background:#000; color:#33ff33; border:1px solid #33ff33;">
+        </div>
+        <div style="margin:10px 0;">
+            <label style="color:#33ff33;">Tamaño:</label>
+            <select id="tamano-tablero" onchange="cambiarTamanoTablero()" style="padding:5px; background:#000; color:#33ff33; border:1px solid #33ff33;">
+                <option value="5">5x5 (Clásico)</option>
+                <option value="7">7x7 (Grande)</option>
+                <option value="9">9x9 (Épico)</option>
+            </select>
+        </div>
+        <div style="margin:10px 0;">
+            <label style="color:#33ff33;">
+                <input type="checkbox" id="modo-infinito-check"> Modo Infinito (sin límite de capturas)
+            </label>
+        </div>
+        <div style="margin:10px 0;">
+            <button onclick="seleccionarHerramienta('R')" id="btn-spawn-r" style="background:#ff3333; color:#fff; padding:8px; border:2px solid #fff; margin:2px;">Spawn Rojo</button>
+            <button onclick="seleccionarHerramienta('V')" id="btn-spawn-v" style="background:#33ff33; color:#000; padding:8px; border:2px solid #000; margin:2px;">Spawn Verde</button>
+            <button onclick="seleccionarHerramienta('N')" id="btn-nucleo" style="background:#ffff33; color:#000; padding:8px; border:2px solid #000; margin:2px;">Núcleo</button>
+            <button onclick="seleccionarHerramienta('W')" id="btn-pared" style="background:#666; color:#fff; padding:8px; border:2px solid #fff; margin:2px;">Pared</button>
+            <button onclick="seleccionarHerramienta('-')" id="btn-vacio" style="background:#000; color:#33ff33; padding:8px; border:2px solid #33ff33; margin:2px;">Vacío</button>
+        </div>
+        <div id="tablero-creador" style="display:inline-block; margin:10px 0;"></div>
+        <div style="margin-top:10px;">
+            <button onclick="guardarMapa()" style="background:#33ff33; color:#000; padding:10px 20px; border:none; font-weight:bold;">💾 GUARDAR MAPA</button>
+            <button onclick="cerrarModal('creador-modal')" style="background:#ff3333; color:#fff; padding:10px 20px; border:none; margin-left:10px;">CANCELAR</button>
+        </div>
     </div>
 
-    <div id="perfil-modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:#000; border:3px solid #33ff33; padding:20px; z-index:1000; max-width:500px;">
-        <h2 style="color:#33ff33;">PERFIL Y DECORACIONES</h2>
-        <div id="decoraciones-lista"></div>
-        <button onclick="cerrarModal('perfil-modal')">Cerrar</button>
+    <div id="mapas-modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:#000; border:3px solid #33ff33; padding:20px; z-index:1000; max-width:600px; max-height:80vh; overflow-y:auto;">
+        <h2 style="color:#33ff33;">🗺️ MAPAS DE LA COMUNIDAD</h2>
+        <div id="lista-mapas"></div>
+        <button onclick="cerrarModal('mapas-modal')">Cerrar</button>
     </div>
 
     <div class="bug-overlay" id="bug-overlay">
@@ -482,14 +509,17 @@
             <button id="registrar-btn" onclick="registrarUsuario()">REGISTRAR</button>
             <button id="login-btn" onclick="iniciarSesion()">INICIAR SESIÓN</button>
             <button id="logout-btn" onclick="cerrarSesion()" style="display:none;">CERRAR SESIÓN</button>
+            <label>💰 REPLITS:</label>
+            <span id="player-replits" style="font-size: 1em; font-weight: bold; color: #33ff33;">0</span>
             <label>ELO:</label>
             <span id="player-elo" style="font-size: 1em; font-weight: bold; color: #ffff33;">0</span>
             <label>BOT:</label>
             <input type="range" id="elo" min="0" max="1000" value="100" step="100">
             <span id="elo-value">100</span>
             <button id="nuevo-juego-btn" onclick="nuevoJuego()" disabled>▶ INICIAR</button>
-            <button onclick="abrirModal('perfil-modal')">PERFIL</button>
-            <button onclick="abrirModal('mini-modal')">MINIJUEGOS</button>
+            <button onclick="abrirModal('creador-modal')">🛠️ CREAR MAPA</button>
+            <button onclick="abrirMapas()">🗺️ MAPAS</button>
+            <button onclick="pedirConsejoBot()">🤖 CONSEJO</button>
             <button onclick="abrirModal('multi-modal')">MULTIJUGADOR</button>
             <button onclick="window.open('/qr', '_blank')">📱 QR</button>
         </div>
@@ -553,8 +583,13 @@
         let bugActive = false;
         let currentBugAnswer = '';
         let currentBugCode = [];
-        let jugadorActual = { nombre: '', elo: 0 };
+        let jugadorActual = { nombre: '', elo: 0, replits: 0 };
         const nombresUsados = new Set();
+        
+        // Variables del modo creador
+        let tableroCreador = [];
+        let tamanoTablero = 5;
+        let herramientaSeleccionada = 'R';
 
         const bugProblems = [
             {
@@ -651,7 +686,9 @@
                 if (response.ok) {
                     jugadorActual.nombre = data.nombre;
                     jugadorActual.elo = data.elo;
+                    jugadorActual.replits = 0;
                     document.getElementById('player-elo').textContent = data.elo;
+                    document.getElementById('player-replits').textContent = 0;
                     nombreStatus.textContent = '✓ Registrado e iniciado sesión';
                     nombreStatus.style.color = '#33ff33';
                     addLog(`✓ Usuario registrado: ${data.nombre}`, 'capture');
@@ -690,10 +727,12 @@
                 if (response.ok) {
                     jugadorActual.nombre = data.nombre;
                     jugadorActual.elo = data.elo;
+                    jugadorActual.replits = data.replits || 0;
                     document.getElementById('player-elo').textContent = data.elo;
+                    document.getElementById('player-replits').textContent = jugadorActual.replits;
                     nombreStatus.textContent = '✓ Sesión iniciada';
                     nombreStatus.style.color = '#33ff33';
-                    addLog(`✓ Bienvenido: ${data.nombre} | ELO: ${data.elo} | Victorias: ${data.victorias}`, 'capture');
+                    addLog(`✓ Bienvenido: ${data.nombre} | ELO: ${data.elo} | Victorias: ${data.victorias} | 💰 ${jugadorActual.replits} Replits`, 'capture');
                     actualizarUIAutenticado();
                 } else {
                     nombreStatus.textContent = data.error || 'Error al iniciar sesión';
@@ -716,9 +755,11 @@
                 if (response.ok) {
                     jugadorActual.nombre = '';
                     jugadorActual.elo = 0;
+                    jugadorActual.replits = 0;
                     nombreInput.value = '';
                     passwordInput.value = '';
                     document.getElementById('player-elo').textContent = '0';
+                    document.getElementById('player-replits').textContent = '0';
                     nombreStatus.textContent = '';
                     addLog('Sesión cerrada', 'bot');
                     actualizarUINoAutenticado();
@@ -930,7 +971,12 @@
                     jugadorActual.elo = data.player_elo;
                 }
 
-                addLog(`► ELO ACTUAL: ${jugadorActual.elo} | VICTORIAS: ${data.victorias || 0}`);
+                if (data.replits !== undefined) {
+                    jugadorActual.replits = data.replits;
+                    document.getElementById('player-replits').textContent = jugadorActual.replits;
+                }
+
+                addLog(`► ELO ACTUAL: ${jugadorActual.elo} | VICTORIAS: ${data.victorias || 0} | 💰 ${jugadorActual.replits} Replits`);
                 addLog(`► RIVAL: BOT ${eloBot}`);
 
                 document.getElementById('player-elo').textContent = jugadorActual.elo;
@@ -992,14 +1038,22 @@
                         document.getElementById('player-elo').textContent = jugadorActual.elo;
                     }
 
+                    if (data.replits !== undefined) {
+                        jugadorActual.replits = data.replits;
+                        document.getElementById('player-replits').textContent = jugadorActual.replits;
+                    }
+
                     if (data.game_over) {
                         if (data.victory_log) {
                             addLog(data.victory_log, 'capture');
                         }
+                        if (data.defeat_log) {
+                            addLog(data.defeat_log, 'error');
+                        }
                         if (data.winner === 'R') {
-                            addLog(`VICTORIA! ELO: ${jugadorActual.elo} (+${data.elo_ganado})`, 'capture');
+                            addLog(`✓ VICTORIA! ELO: ${jugadorActual.elo} (+${data.elo_ganado}) | 💰 ${jugadorActual.replits} Replits`, 'capture');
                         } else {
-                            addLog(`DERROTA. ELO: ${jugadorActual.elo} (${data.elo_ganado})`, 'error');
+                            addLog(`✗ DERROTA. ELO: ${jugadorActual.elo} | 💰 ${jugadorActual.replits} Replits`, 'error');
                         }
                         gameActive = false;
                         mostrarGameOver(data.winner);
@@ -1057,10 +1111,201 @@
 
         function abrirModal(modalId) {
             document.getElementById(modalId).style.display = 'block';
+            if (modalId === 'creador-modal') {
+                inicializarTableroCreador();
+            }
         }
 
         function cerrarModal(modalId) {
             document.getElementById(modalId).style.display = 'none';
+        }
+
+        // Funciones del Bot ReplitGen
+        async function pedirConsejoBot() {
+            try {
+                const response = await fetch('/consejo_bot');
+                const data = await response.json();
+                addLog(`🤖 ReplitGen: ${data.consejo}`, 'bot');
+            } catch (error) {
+                addLog('Error al obtener consejo', 'error');
+            }
+        }
+
+        // Funciones del Modo Creador
+        function inicializarTableroCreador() {
+            tableroCreador = [];
+            for (let i = 0; i < tamanoTablero; i++) {
+                tableroCreador[i] = [];
+                for (let j = 0; j < tamanoTablero; j++) {
+                    tableroCreador[i][j] = '-';
+                }
+            }
+            renderizarTableroCreador();
+        }
+
+        function cambiarTamanoTablero() {
+            tamanoTablero = parseInt(document.getElementById('tamano-tablero').value);
+            inicializarTableroCreador();
+        }
+
+        function seleccionarHerramienta(herramienta) {
+            herramientaSeleccionada = herramienta;
+            
+            // Resetear estilos
+            document.querySelectorAll('#creador-modal button').forEach(btn => {
+                if (btn.id && btn.id.startsWith('btn-')) {
+                    btn.style.border = '2px solid #fff';
+                }
+            });
+            
+            // Marcar herramienta seleccionada
+            const btnId = {
+                'R': 'btn-spawn-r',
+                'V': 'btn-spawn-v',
+                'N': 'btn-nucleo',
+                'W': 'btn-pared',
+                '-': 'btn-vacio'
+            };
+            
+            const btn = document.getElementById(btnId[herramienta]);
+            if (btn) btn.style.border = '3px solid #ffff33';
+        }
+
+        function renderizarTableroCreador() {
+            const container = document.getElementById('tablero-creador');
+            container.innerHTML = '';
+            
+            for (let i = tamanoTablero - 1; i >= 0; i--) {
+                const rowDiv = document.createElement('div');
+                rowDiv.style.display = 'flex';
+                
+                for (let j = 0; j < tamanoTablero; j++) {
+                    const cell = document.createElement('div');
+                    cell.style.width = '35px';
+                    cell.style.height = '35px';
+                    cell.style.border = '1px solid #33ff33';
+                    cell.style.display = 'flex';
+                    cell.style.alignItems = 'center';
+                    cell.style.justifyContent = 'center';
+                    cell.style.cursor = 'pointer';
+                    cell.style.backgroundColor = '#0a0a0a';
+                    
+                    const contenido = tableroCreador[i][j];
+                    if (contenido === 'R') {
+                        cell.textContent = '•R';
+                        cell.style.color = '#ff3333';
+                    } else if (contenido === 'V') {
+                        cell.textContent = '•V';
+                        cell.style.color = '#33ff33';
+                    } else if (contenido === 'N') {
+                        cell.textContent = '×';
+                        cell.style.color = '#ffff33';
+                    } else if (contenido === 'W') {
+                        cell.textContent = '█';
+                        cell.style.color = '#666';
+                    } else {
+                        cell.textContent = '·';
+                    }
+                    
+                    cell.onclick = () => colocarEnTablero(i, j);
+                    rowDiv.appendChild(cell);
+                }
+                
+                container.appendChild(rowDiv);
+            }
+        }
+
+        function colocarEnTablero(fila, columna) {
+            // Validar spawns únicos
+            if (herramientaSeleccionada === 'R') {
+                // Eliminar spawn rojo anterior
+                for (let i = 0; i < tamanoTablero; i++) {
+                    for (let j = 0; j < tamanoTablero; j++) {
+                        if (tableroCreador[i][j] === 'R') {
+                            tableroCreador[i][j] = '-';
+                        }
+                    }
+                }
+            } else if (herramientaSeleccionada === 'V') {
+                // Eliminar spawn verde anterior
+                for (let i = 0; i < tamanoTablero; i++) {
+                    for (let j = 0; j < tamanoTablero; j++) {
+                        if (tableroCreador[i][j] === 'V') {
+                            tableroCreador[i][j] = '-';
+                        }
+                    }
+                }
+            }
+            
+            tableroCreador[fila][columna] = herramientaSeleccionada;
+            renderizarTableroCreador();
+        }
+
+        async function guardarMapa() {
+            const nombreMapa = document.getElementById('nombre-mapa').value.trim() || 'Mi Mapa';
+            const modoInfinito = document.getElementById('modo-infinito-check').checked;
+            
+            try {
+                const response = await fetch('/crear_mapa', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        tablero: tableroCreador,
+                        nombre_mapa: nombreMapa,
+                        modo_infinito: modoInfinito
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    addLog(`✓ Mapa "${nombreMapa}" creado con ID: ${data.mapa_id}`, 'capture');
+                    cerrarModal('creador-modal');
+                } else {
+                    addLog(`✗ Error: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                addLog('Error al crear mapa: ' + error.message, 'error');
+            }
+        }
+
+        async function abrirMapas() {
+            try {
+                const response = await fetch('/listar_mapas');
+                const data = await response.json();
+                
+                const listaMapas = document.getElementById('lista-mapas');
+                listaMapas.innerHTML = '';
+                
+                if (data.mapas.length === 0) {
+                    listaMapas.innerHTML = '<p style="color:#ffff33;">No hay mapas disponibles aún.</p>';
+                } else {
+                    data.mapas.forEach(mapa => {
+                        const mapaDiv = document.createElement('div');
+                        mapaDiv.style.border = '1px solid #33ff33';
+                        mapaDiv.style.padding = '10px';
+                        mapaDiv.style.margin = '5px 0';
+                        mapaDiv.innerHTML = `
+                            <strong style="color:#33ff33;">${mapa.nombre}</strong><br>
+                            <span style="color:#ffff33;">Creador: ${mapa.creador}</span><br>
+                            <span>Jugadas: ${mapa.jugadas} | Me gusta: ${mapa.me_gusta}</span><br>
+                            <button onclick="jugarMapa('${mapa.id}')" style="margin-top:5px; background:#33ff33; color:#000; padding:5px 10px; border:none;">▶ JUGAR</button>
+                        `;
+                        listaMapas.appendChild(mapaDiv);
+                    });
+                }
+                
+                abrirModal('mapas-modal');
+            } catch (error) {
+                addLog('Error al cargar mapas: ' + error.message, 'error');
+            }
+        }
+
+        function jugarMapa(mapaId) {
+            cerrarModal('mapas-modal');
+            // Aquí se cargaría el mapa en nuevo_juego
+            addLog(`Cargando mapa personalizado...`, 'bot');
+            // Implementar lógica para cargar mapa
         }
 
         // Funciones Placeholder para las nuevas funcionalidades
@@ -1109,14 +1354,17 @@
                 if (data.activa) {
                     jugadorActual.nombre = data.nombre;
                     jugadorActual.elo = data.elo;
+                    jugadorActual.replits = data.replits || 0;
                     document.getElementById('nombre-jugador').value = data.nombre;
                     document.getElementById('player-elo').textContent = data.elo;
+                    document.getElementById('player-replits').textContent = jugadorActual.replits;
                     nombreStatus.textContent = '✓ Sesión activa';
                     nombreStatus.style.color = '#33ff33';
-                    addLog(`Sesión recuperada: ${data.nombre} | ELO: ${data.elo} | Victorias: ${data.victorias}`, 'capture');
+                    addLog(`Sesión recuperada: ${data.nombre} | ELO: ${data.elo} | Victorias: ${data.victorias} | 💰 ${jugadorActual.replits} Replits`, 'capture');
                     actualizarUIAutenticado();
                 } else {
                     addLog('Por favor, regístrate o inicia sesión para comenzar.');
+                    addLog('🤖 ReplitGen: ¡Hola! Estoy aquí para ayudarte. Usa el botón CONSEJO para aprender.', 'bot');
                     actualizarUINoAutenticado();
                 }
             } catch (error) {
@@ -1127,11 +1375,9 @@
 
         // Inicialización
         addLog('Sistema de combate Choque de Centinelas cargado.');
+        addLog('🤖 ReplitGen está listo para ayudarte.');
         verificarSesionActiva();
         cargarRanking();
-        // cargarSalasDisponibles(); // Llamar al cargar para mostrar salas iniciales si es necesario
-        // cargarMinijuegos();
-        // cargarDecoracionesPerfil();
     </script>
 </body>
 </html>

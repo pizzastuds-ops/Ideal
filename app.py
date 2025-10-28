@@ -45,28 +45,22 @@ if 'salas' not in db:
 if 'partidas_activas' not in db:
     db['partidas_activas'] = {}
 
-# Minijuegos disponibles (requieren 5 victorias)
-MINIJUEGOS = {
-    'reflejos': {'nombre': 'Test de Reflejos', 'desc': 'Presiona cuando veas la señal'},
-    'memoria': {'nombre': 'Memoria de Código', 'desc': 'Memoriza el patrón'},
-    'velocidad': {'nombre': 'Escritura Veloz', 'desc': 'Escribe el código rápido'},
-    'puzzle': {'nombre': 'Puzzle Lógico', 'desc': 'Resuelve el puzzle'},
-    'carrera': {'nombre': 'Carrera de Bugs', 'desc': 'Encuentra bugs rápido'},
-    'trivial': {'nombre': 'Trivia de Python', 'desc': 'Responde preguntas'}
-}
+if 'mapas_creados' not in db:
+    db['mapas_creados'] = {}
 
-# Decoraciones disponibles (costo en ELO)
-DECORACIONES = {
-    'marco_basico': {'costo': 0, 'nombre': '[ ]', 'desc': 'Marco básico'},
-    'marco_oro': {'costo': 50, 'nombre': '⟦ ⟧', 'desc': 'Marco dorado'},
-    'marco_diamante': {'costo': 100, 'nombre': '◆ ◆', 'desc': 'Marco diamante'},
-    'titulo_novato': {'costo': 0, 'nombre': '[NOVATO]', 'desc': 'Título novato'},
-    'titulo_elite': {'costo': 75, 'nombre': '[ELITE]', 'desc': 'Título elite'},
-    'titulo_leyenda': {'costo': 150, 'nombre': '[LEYENDA]', 'desc': 'Título leyenda'},
-    'avatar_1': {'costo': 25, 'nombre': '⚔️', 'desc': 'Avatar espada'},
-    'avatar_2': {'costo': 50, 'nombre': '🛡️', 'desc': 'Avatar escudo'},
-    'avatar_3': {'costo': 100, 'nombre': '👑', 'desc': 'Avatar corona'}
-}
+# Sistema de monedas Replits
+REPLITS_POR_VICTORIA = 10
+REPLITS_POR_DERROTA = 3
+
+# Tutoriales del Bot ReplitGen
+TUTORIALES_BOT = [
+    "¡Bienvenido! Soy ReplitGen 🤖. Usa las direcciones: up, down, left, right para mover tus centinelas.",
+    "💡 Consejo: Captura el NÚCLEO (×) para obtener 2 movimientos extra en tu turno.",
+    "💡 Estrategia: Los centinelas rojos pueden moverse en 4 direcciones cardinales.",
+    "💡 Importante: Los centinelas verdes solo pueden moverse horizontalmente.",
+    "💡 Victoria: Elimina 2 centinelas enemigos para ganar la partida.",
+    "💡 Replits: Gana partidas para obtener monedas Replits y crear tus propios mapas.",
+]
 
 # --- CONSTANTES ---
 COLUMNAS = {'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4}
@@ -314,7 +308,8 @@ def sesion_activa():
                 'activa': True,
                 'nombre': nombre,
                 'elo': session.get('player_elo', 0),
-                'victorias': session.get('victorias', 0)
+                'victorias': session.get('victorias', 0),
+                'replits': perfiles[nombre].get('replits', 0)
             })
     return jsonify({'activa': False})
 
@@ -363,8 +358,8 @@ def registrar():
         'password_hash': password_hash,
         'elo': 0,
         'victorias': 0,
-        'decoraciones': ['marco_basico', 'titulo_novato'],
-        'decoracion_activa': {'marco': 'marco_basico', 'titulo': 'titulo_novato', 'avatar': None}
+        'replits': 0,
+        'mapas_creados': []
     }
     db['perfiles'] = perfiles
     
@@ -445,12 +440,26 @@ def nuevo_juego():
     perfil = perfiles[nombre]
     session['player_elo'] = perfil.get('elo', 0)
     session['victorias'] = perfil.get('victorias', 0)
+    session['replits'] = perfil.get('replits', 0)
     
     # No permitir booster si el jugador tiene ELO alto
     if session.get('player_elo', 0) >= 100 and elo >= 500:
         elo = 400  # Limitar el ELO del bot para jugadores avanzados
     
-    session['tablero'] = inicializar_tablero()
+    # Cargar mapa personalizado si está especificado
+    mapa_id = data.get('mapa_id')
+    if mapa_id:
+        mapas = db.get('mapas_creados', {})
+        if mapa_id in mapas:
+            session['tablero'] = mapas[mapa_id]['tablero']
+            session['modo_infinito'] = mapas[mapa_id].get('modo_infinito', False)
+        else:
+            session['tablero'] = inicializar_tablero()
+            session['modo_infinito'] = False
+    else:
+        session['tablero'] = inicializar_tablero()
+        session['modo_infinito'] = False
+    
     session['estado_juego'] = {
         'R': {'capturas': 0, 'doble_mov': False},
         'V': {'capturas': 0, 'doble_mov': False}
@@ -462,6 +471,10 @@ def nuevo_juego():
     
     movimientos, logs = jugar_turno_bot(session['tablero'], session['estado_juego'], session['elo'])
     session['turno'] = 'R'
+    
+    # Agregar consejo del Bot ReplitGen
+    consejo_bot = random.choice(TUTORIALES_BOT)
+    logs.insert(0, f"🤖 ReplitGen: {consejo_bot}")
     
     movimientos_disponibles = obtener_todos_movimientos_jugador(session['tablero'], 'R')
     
@@ -475,7 +488,8 @@ def nuevo_juego():
         'movimientos_disponibles': movimientos_disponibles,
         'player_name': session.get('player_name', 'Jugador'),
         'player_elo': session.get('player_elo', 0),
-        'victorias': session.get('victorias', 0)
+        'victorias': session.get('victorias', 0),
+        'replits': session.get('replits', 0)
     })
 
 @app.route('/mover', methods=['POST'])
@@ -558,7 +572,7 @@ def mover():
         session['game_over'] = True
         session['winner'] = 'R'
         
-        # Calcular ganancia de ELO basada en el ELO del bot
+        # Calcular ganancia de ELO y Replits
         bot_elo = session.get('elo', 100)
         player_elo = session.get('player_elo', 0)
         
@@ -571,15 +585,18 @@ def mover():
         
         nuevo_elo = player_elo + ganancia_elo
         nuevas_victorias = session.get('victorias', 0) + 1
+        nuevos_replits = session.get('replits', 0) + REPLITS_POR_VICTORIA
         
         session['player_elo'] = nuevo_elo
         session['victorias'] = nuevas_victorias
+        session['replits'] = nuevos_replits
         
         # Guardar progreso en DB
         perfiles = db.get('perfiles', {})
         if session['player_name'] in perfiles:
             perfiles[session['player_name']]['elo'] = nuevo_elo
             perfiles[session['player_name']]['victorias'] = nuevas_victorias
+            perfiles[session['player_name']]['replits'] = nuevos_replits
             db['perfiles'] = perfiles
         
         return jsonify({
@@ -588,11 +605,12 @@ def mover():
             'game_over': True,
             'winner': 'R',
             'log': log_jugador,
-            'victory_log': f'¡VICTORIA! +{ganancia_elo} ELO',
+            'victory_log': f'¡VICTORIA! +{ganancia_elo} ELO | +{REPLITS_POR_VICTORIA} Replits',
             'movimientos_disponibles': [],
             'player_name': session.get('player_name', 'Jugador'),
             'player_elo': session.get('player_elo', 0),
-            'ganancia_elo': ganancia_elo
+            'replits': session.get('replits', 0),
+            'elo_ganado': ganancia_elo
         })
     
     movimientos_bot, logs_bot = jugar_turno_bot(tablero, estado_juego, session['elo'])
@@ -603,6 +621,16 @@ def mover():
     if fichas_rojas_restantes == 0:
         session['game_over'] = True
         session['winner'] = 'V'
+        
+        # Dar replits por derrota
+        nuevos_replits = session.get('replits', 0) + REPLITS_POR_DERROTA
+        session['replits'] = nuevos_replits
+        
+        perfiles = db.get('perfiles', {})
+        if session['player_name'] in perfiles:
+            perfiles[session['player_name']]['replits'] = nuevos_replits
+            db['perfiles'] = perfiles
+        
         return jsonify({
             'tablero': tablero,
             'estado': estado_juego,
@@ -611,10 +639,13 @@ def mover():
             'game_over': True,
             'winner': 'V',
             'log': log_jugador,
-            'victory_log': '¡DERROTA!',
+            'victory_log': f'¡DERROTA! +{REPLITS_POR_DERROTA} Replits de consolación',
+            'defeat_log': '💔 Has perdido esta batalla. ¡Analiza tus movimientos y vuelve más fuerte!',
             'movimientos_disponibles': [],
             'player_name': session.get('player_name', 'Jugador'),
-            'player_elo': session.get('player_elo', 1000)
+            'player_elo': session.get('player_elo', 0),
+            'replits': session.get('replits', 0),
+            'elo_ganado': 0
         })
     
     movimientos_disponibles = obtener_todos_movimientos_jugador(tablero, 'R')
@@ -631,84 +662,75 @@ def mover():
         'player_elo': session.get('player_elo', 0)
     })
 
-@app.route('/perfil', methods=['GET'])
-def obtener_perfil():
-    nombre = session.get('player_name')
-    if not nombre:
-        return jsonify({'error': 'No hay sesión activa'}), 400
-    
-    perfiles = db.get('perfiles', {})
-    perfil = perfiles.get(nombre, {
-        'decoraciones': ['marco_basico', 'titulo_novato'],
-        'decoracion_activa': {'marco': 'marco_basico', 'titulo': 'titulo_novato', 'avatar': None}
-    })
-    
-    return jsonify({
-        'perfil': perfil,
-        'elo': session.get('player_elo', 0),
-        'decoraciones_disponibles': DECORACIONES
-    })
-
-@app.route('/comprar_decoracion', methods=['POST'])
-def comprar_decoracion():
+@app.route('/crear_mapa', methods=['POST'])
+def crear_mapa():
     data = request.json
-    decoracion_id = data.get('decoracion_id')
     nombre = session.get('player_name')
     
     if not nombre:
         return jsonify({'error': 'No hay sesión activa'}), 400
     
-    if decoracion_id not in DECORACIONES:
-        return jsonify({'error': 'Decoración inválida'}), 400
+    tablero = data.get('tablero')
+    nombre_mapa = data.get('nombre_mapa', 'Mi Mapa')
+    modo_infinito = data.get('modo_infinito', False)
+    
+    # Validar que hay exactamente un spawn rojo y uno verde
+    spawn_r = 0
+    spawn_v = 0
+    for fila in tablero:
+        spawn_r += fila.count('R')
+        spawn_v += fila.count('V')
+    
+    if spawn_r != 1 or spawn_v != 1:
+        return jsonify({'error': 'Debe haber exactamente 1 spawn rojo y 1 spawn verde'}), 400
+    
+    mapa_id = secrets.token_hex(6)
+    mapas = db.get('mapas_creados', {})
+    
+    mapas[mapa_id] = {
+        'creador': nombre,
+        'nombre': nombre_mapa,
+        'tablero': tablero,
+        'modo_infinito': modo_infinito,
+        'jugadas': 0,
+        'me_gusta': 0
+    }
+    
+    db['mapas_creados'] = mapas
     
     perfiles = db.get('perfiles', {})
-    perfil = perfiles.get(nombre, {
-        'decoraciones': ['marco_basico', 'titulo_novato'],
-        'decoracion_activa': {'marco': 'marco_basico', 'titulo': 'titulo_novato', 'avatar': None}
-    })
+    if nombre in perfiles:
+        if 'mapas_creados' not in perfiles[nombre]:
+            perfiles[nombre]['mapas_creados'] = []
+        perfiles[nombre]['mapas_creados'].append(mapa_id)
+        db['perfiles'] = perfiles
     
-    if decoracion_id in perfil['decoraciones']:
-        return jsonify({'error': 'Ya tienes esta decoración'}), 400
-    
-    costo = DECORACIONES[decoracion_id]['costo']
-    elo_actual = session.get('player_elo', 0)
-    
-    if elo_actual < costo:
-        return jsonify({'error': f'Necesitas {costo} ELO (tienes {elo_actual})'}), 400
-    
-    nuevo_elo = elo_actual - costo
-    session['player_elo'] = nuevo_elo
-    perfil['decoraciones'].append(decoracion_id)
-    perfil['elo'] = nuevo_elo
-    perfiles[nombre] = perfil
-    db['perfiles'] = perfiles
-    
-    return jsonify({'success': True, 'elo_restante': session['player_elo']})
+    return jsonify({'success': True, 'mapa_id': mapa_id})
 
-@app.route('/equipar_decoracion', methods=['POST'])
-def equipar_decoracion():
-    data = request.json
-    decoracion_id = data.get('decoracion_id')
-    tipo = data.get('tipo')  # 'marco', 'titulo', 'avatar'
-    nombre = session.get('player_name')
+@app.route('/listar_mapas', methods=['GET'])
+def listar_mapas():
+    mapas = db.get('mapas_creados', {})
+    mapas_lista = []
     
-    if not nombre:
-        return jsonify({'error': 'No hay sesión activa'}), 400
+    for mapa_id, mapa_data in mapas.items():
+        mapas_lista.append({
+            'id': mapa_id,
+            'nombre': mapa_data['nombre'],
+            'creador': mapa_data['creador'],
+            'jugadas': mapa_data.get('jugadas', 0),
+            'me_gusta': mapa_data.get('me_gusta', 0)
+        })
     
-    perfiles = db.get('perfiles', {})
-    perfil = perfiles.get(nombre, {
-        'decoraciones': ['marco_basico', 'titulo_novato'],
-        'decoracion_activa': {'marco': 'marco_basico', 'titulo': 'titulo_novato', 'avatar': None}
-    })
+    return jsonify({'mapas': mapas_lista})
+
+@app.route('/obtener_mapa/<mapa_id>', methods=['GET'])
+def obtener_mapa(mapa_id):
+    mapas = db.get('mapas_creados', {})
     
-    if decoracion_id not in perfil['decoraciones']:
-        return jsonify({'error': 'No tienes esta decoración'}), 400
+    if mapa_id not in mapas:
+        return jsonify({'error': 'Mapa no encontrado'}), 404
     
-    perfil['decoracion_activa'][tipo] = decoracion_id
-    perfiles[nombre] = perfil
-    db['perfiles'] = perfiles
-    
-    return jsonify({'success': True})
+    return jsonify({'mapa': mapas[mapa_id]})
 
 @app.route('/crear_sala', methods=['POST'])
 def crear_sala():
@@ -814,46 +836,10 @@ def obtener_ranking():
         'player_elo': elo_actual
     })
 
-@app.route('/acceso_minijuegos', methods=['GET'])
-def acceso_minijuegos():
-    victorias = session.get('victorias', 0)
-    return jsonify({
-        'acceso': victorias >= 5,
-        'victorias': victorias,
-        'minijuegos': MINIJUEGOS if victorias >= 5 else {}
-    })
-
-@app.route('/jugar_minijuego', methods=['POST'])
-def jugar_minijuego():
-    data = request.json
-    minijuego_id = data.get('minijuego_id')
-    victorias = session.get('victorias', 0)
-    
-    if victorias < 5:
-        return jsonify({'error': 'Necesitas 5 victorias'}), 400
-    
-    if minijuego_id not in MINIJUEGOS:
-        return jsonify({'error': 'Minijuego inválido'}), 400
-    
-    # Generar desafío según el minijuego
-    desafio = {}
-    if minijuego_id == 'reflejos':
-        desafio = {'tipo': 'click', 'tiempo_limite': 3}
-    elif minijuego_id == 'memoria':
-        desafio = {'patron': [random.randint(0, 9) for _ in range(6)]}
-    elif minijuego_id == 'velocidad':
-        desafio = {'codigo': 'print("Hello World")', 'tiempo_limite': 5}
-    elif minijuego_id == 'carrera':
-        bugs_aleatorios = random.sample(BUG_PROBLEMS[:15], 3)
-        desafio = {'bugs': bugs_aleatorios, 'tiempo_limite': 30}
-    elif minijuego_id == 'trivial':
-        preguntas = [
-            {'pregunta': '¿Qué es PEP 8?', 'respuesta': 'Guía de estilo'},
-            {'pregunta': '¿Qué hace len()?', 'respuesta': 'Retorna longitud'}
-        ]
-        desafio = {'pregunta': random.choice(preguntas)}
-    
-    return jsonify({'desafio': desafio, 'minijuego': MINIJUEGOS[minijuego_id]})
+@app.route('/consejo_bot', methods=['GET'])
+def consejo_bot():
+    consejo = random.choice(TUTORIALES_BOT)
+    return jsonify({'consejo': consejo})
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
